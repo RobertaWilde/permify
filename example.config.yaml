@@ -69,6 +69,15 @@ service:
   permission:
     bulk_limit: 100
     concurrency_limit: 100
+    # BulkCheck batches are split into shards of this many items and checked
+    # with at most bulk_concurrency concurrent checks. Per-request shard_size
+    # and concurrency override these defaults.
+    bulk_shard_size: 256
+    bulk_concurrency: 16
+    # Maximum number of items processed by a single BulkCheck call. 0 means no
+    # count cap; large batches still return a resumable cursor when the call
+    # reaches its deadline. Clients continue with the returned next_cursor.
+    bulk_page_size: 0
     cache:
       number_of_counters: 10_000
       max_cost: 10MiB

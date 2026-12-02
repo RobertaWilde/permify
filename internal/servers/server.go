@@ -65,6 +65,10 @@ type Container struct {
 	TW storage.TenantWriter
 
 	W storage.Watcher
+
+	// BulkCheck configures sharding, concurrency and paging for the
+	// Permission.BulkCheck handler. Zero values fall back to defaults.
+	BulkCheck BulkCheckConfig
 }
 
 // NewContainer is a constructor for the Container struct.
@@ -182,6 +186,11 @@ func (s *Container) Run(
 		grpc.ChainUnaryInterceptor(unaryInterceptors...),
 		grpc.ChainStreamInterceptor(streamingInterceptors...),
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+		// Large BulkCheck batches (tens of thousands of items) are forwarded
+		// through the in-process HTTP gateway to gRPC; raise the default 4 MiB
+		// frame limit so a single batch is not rejected with ResourceExhausted.
+		grpc.MaxRecvMsgSize(64 * 1024 * 1024),
+		grpc.MaxSendMsgSize(64 * 1024 * 1024),
 	}
 
 	if srv.GRPC.TLSConfig.Enabled {
@@ -197,7 +206,7 @@ func (s *Container) Run(
 	grpcServer := grpc.NewServer(opts...)
 
 	// Register various gRPC services to the server.
-	grpcV1.RegisterPermissionServer(grpcServer, NewPermissionServer(s.Invoker))
+	grpcV1.RegisterPermissionServer(grpcServer, NewPermissionServer(s.Invoker, WithBulkCheckConfig(s.BulkCheck)))
 	grpcV1.RegisterSchemaServer(grpcServer, NewSchemaServer(s.SW, s.SR))
 	grpcV1.RegisterDataServer(grpcServer, NewDataServer(s.DR, s.DW, s.BR, s.SR))
 	grpcV1.RegisterBundleServer(grpcServer, NewBundleServer(s.BR, s.BW))
@@ -210,7 +219,7 @@ func (s *Container) Run(
 
 	// Create another gRPC server, presumably for invoking permissions.
 	invokeServer := grpc.NewServer(opts...)
-	grpcV1.RegisterPermissionServer(invokeServer, NewPermissionServer(localInvoker))
+	grpcV1.RegisterPermissionServer(invokeServer, NewPermissionServer(localInvoker, WithBulkCheckConfig(s.BulkCheck)))
 
 	// Register health check and reflection services for the invokeServer.
 	health.RegisterHealthServer(invokeServer, NewHealthServer()) // Register health server for invoker
@@ -293,6 +302,10 @@ func (s *Container) Run(
 		} else {
 			options = append(options, grpc.WithTransportCredentials(insecure.NewCredentials()))
 		}
+		options = append(options, grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(64*1024*1024),
+			grpc.MaxCallSendMsgSize(64*1024*1024),
+		))
 
 		targetAddr := net.JoinHostPort(srv.HTTP.GRPCTargetHost, srv.GRPC.Port)
 		conn, err := grpc.NewClient(targetAddr, options...) // Create gRPC client connection

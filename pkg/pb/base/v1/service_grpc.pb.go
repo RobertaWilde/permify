@@ -41,7 +41,12 @@ type PermissionClient interface {
 	Check(ctx context.Context, in *PermissionCheckRequest, opts ...grpc.CallOption) (*PermissionCheckResponse, error)
 	// BulkCheck method receives a PermissionBulkCheckRequest containing multiple check requests
 	// and returns a PermissionBulkCheckResponse with results for each request.
-	// Maximum 100 requests can be processed in a single bulk operation.
+	// The batch is split into shards and checked with bounded concurrency. When a
+	// call cannot process the whole batch within its time/page budget, the
+	// response carries partial results together with an opaque next_cursor; pass
+	// the cursor back (with the same items) to continue. A call without a cursor
+	// that finishes the whole batch returns results aligned with the request items,
+	// preserving the original contract.
 	BulkCheck(ctx context.Context, in *PermissionBulkCheckRequest, opts ...grpc.CallOption) (*PermissionBulkCheckResponse, error)
 	// Expand method receives a PermissionExpandRequest and returns a PermissionExpandResponse.
 	// It expands relationships according to the schema provided.
@@ -163,7 +168,12 @@ type PermissionServer interface {
 	Check(context.Context, *PermissionCheckRequest) (*PermissionCheckResponse, error)
 	// BulkCheck method receives a PermissionBulkCheckRequest containing multiple check requests
 	// and returns a PermissionBulkCheckResponse with results for each request.
-	// Maximum 100 requests can be processed in a single bulk operation.
+	// The batch is split into shards and checked with bounded concurrency. When a
+	// call cannot process the whole batch within its time/page budget, the
+	// response carries partial results together with an opaque next_cursor; pass
+	// the cursor back (with the same items) to continue. A call without a cursor
+	// that finishes the whole batch returns results aligned with the request items,
+	// preserving the original contract.
 	BulkCheck(context.Context, *PermissionBulkCheckRequest) (*PermissionBulkCheckResponse, error)
 	// Expand method receives a PermissionExpandRequest and returns a PermissionExpandResponse.
 	// It expands relationships according to the schema provided.

@@ -118,6 +118,9 @@ func NewServeCommand() *cobra.Command {
 	f.String("service-schema-cache-max-cost", conf.Service.Schema.Cache.MaxCost, "schema service cache max cost")
 	f.Int("service-permission-bulk-limit", conf.Service.Permission.BulkLimit, "bulk operations limit")
 	f.Int("service-permission-concurrency-limit", conf.Service.Permission.ConcurrencyLimit, "concurrency limit")
+	f.Int("service-permission-bulk-shard-size", conf.Service.Permission.BulkShardSize, "number of items per shard for BulkCheck (default 256)")
+	f.Int("service-permission-bulk-concurrency", conf.Service.Permission.BulkConcurrency, "maximum concurrent BulkCheck checks (default 16)")
+	f.Int("service-permission-bulk-page-size", conf.Service.Permission.BulkPageSize, "maximum items processed per BulkCheck call; 0 means no count cap (default 0)")
 	f.Int64("service-permission-cache-number-of-counters", conf.Service.Permission.Cache.NumberOfCounters, "permission service cache number of counters")
 	f.String("service-permission-cache-max-cost", conf.Service.Permission.Cache.MaxCost, "permission service cache max cost")
 	f.String("database-engine", conf.Database.Engine, "data source. e.g. postgres, memory")
@@ -537,6 +540,13 @@ func serve() func(cmd *cobra.Command, args []string) error {
 			tenantWriter,
 			watcher,
 		)
+
+		container.BulkCheck = servers.BulkCheckConfig{
+			DefaultShardSize:   cfg.Service.Permission.BulkShardSize,
+			DefaultConcurrency: cfg.Service.Permission.BulkConcurrency,
+			DefaultPageSize:    cfg.Service.Permission.BulkPageSize,
+			MaxItems:           100000,
+		}
 
 		// Create an error group with the provided context
 		var g *errgroup.Group

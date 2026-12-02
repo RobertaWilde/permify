@@ -360,12 +360,31 @@ type PermissionBulkCheckRequest struct {
 	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
 	// Metadata associated with this request, required.
 	Metadata *PermissionCheckRequestMetadata `protobuf:"bytes,2,opt,name=metadata,proto3" json:"metadata,omitempty"`
-	// List of permission check requests, maximum 100 items.
+	// List of permission check requests. Large batches are sharded and processed
+	// with bounded concurrency; use cursor/page_size for resumable pagination.
 	Items []*PermissionBulkCheckRequestItem `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
 	// Context associated with this request.
 	Context *Context `protobuf:"bytes,4,opt,name=context,proto3" json:"context,omitempty"`
 	// Additional arguments associated with this request.
-	Arguments     []*Argument `protobuf:"bytes,5,rep,name=arguments,proto3" json:"arguments,omitempty"`
+	Arguments []*Argument `protobuf:"bytes,5,rep,name=arguments,proto3" json:"arguments,omitempty"`
+	// Cursor is an opaque continuation token returned by a previous
+	// PermissionBulkCheckResponse when the batch was not fully processed.
+	// Send it back together with the same items to fetch the next page.
+	// Empty (the default) starts the batch from the first item.
+	Cursor string `protobuf:"bytes,6,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	// ShardSize is the number of items grouped into one scheduling shard.
+	// The server splits the batch into shards of this size and runs the checks
+	// inside each shard with the configured concurrency. Zero selects the
+	// server default.
+	ShardSize int32 `protobuf:"varint,7,opt,name=shard_size,proto3" json:"shard_size,omitempty"`
+	// Concurrency is the maximum number of individual permission checks that
+	// may run simultaneously for this call. Zero selects the server default.
+	Concurrency int32 `protobuf:"varint,8,opt,name=concurrency,proto3" json:"concurrency,omitempty"`
+	// PageSize caps the number of items processed by this call. When the batch
+	// contains more items, the response returns the first page and a
+	// next_cursor. Zero means no count cap; the call may still return a cursor
+	// early when its deadline/time budget is exhausted.
+	PageSize      int32 `protobuf:"varint,9,opt,name=page_size,proto3" json:"page_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -435,13 +454,59 @@ func (x *PermissionBulkCheckRequest) GetArguments() []*Argument {
 	return nil
 }
 
+func (x *PermissionBulkCheckRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *PermissionBulkCheckRequest) GetShardSize() int32 {
+	if x != nil {
+		return x.ShardSize
+	}
+	return 0
+}
+
+func (x *PermissionBulkCheckRequest) GetConcurrency() int32 {
+	if x != nil {
+		return x.Concurrency
+	}
+	return 0
+}
+
+func (x *PermissionBulkCheckRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
 // PermissionBulkCheckResponse is the response message for the BulkCheck method in the Permission service.
 type PermissionBulkCheckResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// List of permission check responses corresponding to each request.
-	Results       []*PermissionCheckResponse `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Permission check responses for the items covered by this response page,
+	// in request order. For a single-page call (the default whenever the whole
+	// batch completes in one call) results[i] corresponds to items[i], matching
+	// the original BulkCheck contract. For paged calls, results[0] corresponds
+	// to the request item at start_index.
+	Results []*PermissionCheckResponse `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	// NextCursor is the opaque token to continue fetching the remaining items.
+	// It is empty when every item of the batch has been processed.
+	NextCursor string `protobuf:"bytes,2,opt,name=next_cursor,proto3" json:"next_cursor,omitempty"`
+	// Completed is true when the response covers the final items of the batch
+	// (next_cursor is empty).
+	Completed bool `protobuf:"varint,3,opt,name=completed,proto3" json:"completed,omitempty"`
+	// StartIndex is the index in the original request items of results[0].
+	StartIndex int32 `protobuf:"varint,4,opt,name=start_index,proto3" json:"start_index,omitempty"`
+	// TotalCount is the total number of items in the request batch.
+	TotalCount int32 `protobuf:"varint,5,opt,name=total_count,proto3" json:"total_count,omitempty"`
+	// ProcessedCount is the number of items covered by this response page,
+	// i.e. start_index + len(results); it is also the resume offset encoded in
+	// next_cursor.
+	ProcessedCount int32 `protobuf:"varint,6,opt,name=processed_count,proto3" json:"processed_count,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PermissionBulkCheckResponse) Reset() {
@@ -479,6 +544,41 @@ func (x *PermissionBulkCheckResponse) GetResults() []*PermissionCheckResponse {
 		return x.Results
 	}
 	return nil
+}
+
+func (x *PermissionBulkCheckResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+func (x *PermissionBulkCheckResponse) GetCompleted() bool {
+	if x != nil {
+		return x.Completed
+	}
+	return false
+}
+
+func (x *PermissionBulkCheckResponse) GetStartIndex() int32 {
+	if x != nil {
+		return x.StartIndex
+	}
+	return 0
+}
+
+func (x *PermissionBulkCheckResponse) GetTotalCount() int32 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
+func (x *PermissionBulkCheckResponse) GetProcessedCount() int32 {
+	if x != nil {
+		return x.ProcessedCount
+	}
+	return 0
 }
 
 // PermissionExpandRequest is the request message for the Expand method in the Permission service.
@@ -3925,16 +4025,28 @@ const file_base_v1_service_proto_rawDesc = "" +
 	"\n" +
 	"permission\x18\x02 \x01(\tBS\x92A624The action the user wants to perform on the resource\xbaH\x17r\x15(@2\x11^[a-zA-Z_]{1,64}$R\n" +
 	"permission\x122\n" +
-	"\asubject\x18\x03 \x01(\v2\x10.base.v1.SubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\"\xd6\x05\n" +
+	"\asubject\x18\x03 \x01(\v2\x10.base.v1.SubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\"\xf5\x06\n" +
 	"\x1aPermissionBulkCheckRequest\x12\xa7\x02\n" +
 	"\ttenant_id\x18\x01 \x01(\tB\x88\x02\x92A\xd9\x012\xd6\x01Identifier of the tenant, if you are not using multi-tenancy (have only one tenant) use pre-inserted tenant <code>t1</code> for this field. Required, and must match the pattern \\“[a-zA-Z0-9-,]+\\“, max 64 bytes.\xbaH(r&(\x80\x012!^([a-zA-Z0-9_\\-@\\.:+]{1,128}|\\*)$R\ttenant_id\x12K\n" +
-	"\bmetadata\x18\x02 \x01(\v2'.base.v1.PermissionCheckRequestMetadataB\x06\xbaH\x03\xc8\x01\x01R\bmetadata\x12I\n" +
-	"\x05items\x18\x03 \x03(\v2'.base.v1.PermissionBulkCheckRequestItemB\n" +
-	"\xbaH\a\x92\x01\x04\b\x01\x10dR\x05items\x12\xc4\x01\n" +
+	"\bmetadata\x18\x02 \x01(\v2'.base.v1.PermissionCheckRequestMetadataB\x06\xbaH\x03\xc8\x01\x01R\bmetadata\x12K\n" +
+	"\x05items\x18\x03 \x03(\v2'.base.v1.PermissionBulkCheckRequestItemB\f\xbaH\t\x92\x01\x06\b\x01\x10\xa0\x8d\x06R\x05items\x12\xc4\x01\n" +
 	"\acontext\x18\x04 \x01(\v2\x10.base.v1.ContextB\x97\x01\x92A\x93\x012\x90\x01Contextual data that can be dynamically added to permission check requests. See details on [Contextual Data](../../operations/contextual-tuples)R\acontext\x12/\n" +
-	"\targuments\x18\x05 \x03(\v2\x11.base.v1.ArgumentR\targuments\"Y\n" +
+	"\targuments\x18\x05 \x03(\v2\x11.base.v1.ArgumentR\targuments\x12\x16\n" +
+	"\x06cursor\x18\x06 \x01(\tR\x06cursor\x12*\n" +
+	"\n" +
+	"shard_size\x18\a \x01(\x05B\n" +
+	"\xbaH\a\x1a\x05\x18\x90N(\x00R\n" +
+	"shard_size\x12,\n" +
+	"\vconcurrency\x18\b \x01(\x05B\n" +
+	"\xbaH\a\x1a\x05\x18\x80\x02(\x00R\vconcurrency\x12)\n" +
+	"\tpage_size\x18\t \x01(\x05B\v\xbaH\b\x1a\x06\x18\xa0\x8d\x06(\x00R\tpage_size\"\x87\x02\n" +
 	"\x1bPermissionBulkCheckResponse\x12:\n" +
-	"\aresults\x18\x01 \x03(\v2 .base.v1.PermissionCheckResponseR\aresults\"\xde\x04\n" +
+	"\aresults\x18\x01 \x03(\v2 .base.v1.PermissionCheckResponseR\aresults\x12 \n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\vnext_cursor\x12\x1c\n" +
+	"\tcompleted\x18\x03 \x01(\bR\tcompleted\x12 \n" +
+	"\vstart_index\x18\x04 \x01(\x05R\vstart_index\x12 \n" +
+	"\vtotal_count\x18\x05 \x01(\x05R\vtotal_count\x12(\n" +
+	"\x0fprocessed_count\x18\x06 \x01(\x05R\x0fprocessed_count\"\xde\x04\n" +
 	"\x17PermissionExpandRequest\x12\xa7\x02\n" +
 	"\ttenant_id\x18\x01 \x01(\tB\x88\x02\x92A\xd9\x012\xd6\x01Identifier of the tenant, if you are not using multi-tenancy (have only one tenant) use pre-inserted tenant <code>t1</code> for this field. Required, and must match the pattern \\“[a-zA-Z0-9-,]+\\“, max 64 bytes.\xbaH(r&(\x80\x012!^([a-zA-Z0-9_\\-@\\.:+]{1,128}|\\*)$R\ttenant_id\x12L\n" +
 	"\bmetadata\x18\x02 \x01(\v2(.base.v1.PermissionExpandRequestMetadataB\x06\xbaH\x03\xc8\x01\x01R\bmetadata\x12/\n" +
@@ -4194,7 +4306,7 @@ const file_base_v1_service_proto_rawDesc = "" +
 	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token\"k\n" +
 	"\x12TenantListResponse\x12)\n" +
 	"\atenants\x18\x01 \x03(\v2\x0f.base.v1.TenantR\atenants\x12*\n" +
-	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token2\xafN\n" +
+	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token2\x8dO\n" +
 	"\n" +
 	"Permission\x12\xe8\r\n" +
 	"\x05Check\x12\x1f.base.v1.PermissionCheckRequest\x1a .base.v1.PermissionCheckResponse\"\x9b\r\x92A\xe3\f\n" +
@@ -4283,10 +4395,10 @@ const file_base_v1_service_proto_rawDesc = "" +
 	"    \"id\": \"1\",\n" +
 	"    \"relation\": \"\"\n" +
 	"  }\n" +
-	"}'\x82\xd3\xe4\x93\x02.:\x01*\")/v1/tenants/{tenant_id}/permissions/check\x12\x99\x02\n" +
-	"\tBulkCheck\x12#.base.v1.PermissionBulkCheckRequest\x1a$.base.v1.PermissionBulkCheckResponse\"\xc0\x01\x92A\x83\x01\n" +
+	"}'\x82\xd3\xe4\x93\x02.:\x01*\")/v1/tenants/{tenant_id}/permissions/check\x12\xf7\x02\n" +
+	"\tBulkCheck\x12#.base.v1.PermissionBulkCheckRequest\x1a$.base.v1.PermissionBulkCheckResponse\"\x9e\x02\x92A\xe1\x01\n" +
 	"\n" +
-	"Permission\x12\x0ebulk check api\x1aMCheck multiple permissions in a single request. Maximum 100 requests allowed.*\x16permissions.bulk-check\x82\xd3\xe4\x93\x023:\x01*\"./v1/tenants/{tenant_id}/permissions/bulk-check\x12\xb4\t\n" +
+	"Permission\x12\x0ebulk check api\x1a\xaa\x01Check multiple permissions in a single request. Large batches are sharded and executed with bounded concurrency; partial responses include a next_cursor for continuation.*\x16permissions.bulk-check\x82\xd3\xe4\x93\x023:\x01*\"./v1/tenants/{tenant_id}/permissions/bulk-check\x12\xb4\t\n" +
 	"\x06Expand\x12 .base.v1.PermissionExpandRequest\x1a!.base.v1.PermissionExpandResponse\"\xe4\b\x92A\xab\b\n" +
 	"\n" +
 	"Permission\x12\n" +

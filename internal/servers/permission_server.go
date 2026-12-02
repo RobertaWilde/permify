@@ -2,14 +2,12 @@ package servers
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"log/slog"
-	"sync"
 
 	otelCodes "go.opentelemetry.io/otel/codes"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
-	"buf.build/go/protovalidate"
 
 	"github.com/Permify/permify/internal"
 	"github.com/Permify/permify/internal/invoke"
@@ -21,13 +19,20 @@ type PermissionServer struct {
 	v1.UnimplementedPermissionServer
 
 	invoker invoke.Invoker
+	bulkCfg BulkCheckConfig
 }
 
 // NewPermissionServer - Creates new Permission Server
-func NewPermissionServer(i invoke.Invoker) *PermissionServer {
-	return &PermissionServer{
+func NewPermissionServer(i invoke.Invoker, opts ...PermissionServerOption) *PermissionServer {
+	server := &PermissionServer{
 		invoker: i,
+		bulkCfg: DefaultBulkCheckConfig(),
 	}
+	for _, opt := range opts {
+		opt(server)
+	}
+	server.bulkCfg = server.bulkCfg.normalized()
+	return server
 }
 
 // Check - Performs Authorization Check
@@ -48,11 +53,6 @@ func (r *PermissionServer) Check(ctx context.Context, request *v1.PermissionChec
 
 // BulkCheck - Performs multiple authorization checks in a single request
 func (r *PermissionServer) BulkCheck(ctx context.Context, request *v1.PermissionBulkCheckRequest) (*v1.PermissionBulkCheckResponse, error) {
-	// emptyResp is a default, empty response that we will return in case of an error or when the context is cancelled.
-	emptyResp := &v1.PermissionBulkCheckResponse{
-		Results: make([]*v1.PermissionCheckResponse, 0),
-	}
-
 	ctx, span := internal.Tracer.Start(ctx, "permissions.bulk-check")
 	defer span.End()
 
@@ -74,114 +74,92 @@ func (r *PermissionServer) BulkCheck(ctx context.Context, request *v1.Permission
 		return nil, err
 	}
 
-	if len(checkItems) > 100 {
-		err := status.Error(GetStatus(nil), "maximum 100 items allowed")
+	if len(checkItems) > r.bulkCfg.MaxItems {
+		err := status.Error(GetStatus(nil), fmt.Sprintf("maximum %d items allowed in a single bulk request", r.bulkCfg.MaxItems))
 		span.RecordError(err)
 		span.SetStatus(otelCodes.Error, err.Error())
 		return nil, err
 	}
 
-	// The buffer size is equal to the number of references in the entity.
-	type resultItem struct {
-		index    int
-		response *v1.PermissionCheckResponse
-	}
-	resultChannel := make(chan resultItem, len(checkItems))
-
-	// The WaitGroup and Mutex are used for synchronization.
-	var wg sync.WaitGroup
-	var mutex sync.Mutex
-
-	// Process each check request
-	for i, checkRequestItem := range checkItems {
-		wg.Add(1)
-
-		go func(index int, checkRequestItem *v1.PermissionBulkCheckRequestItem) {
-			defer wg.Done()
-
-			// Validate individual request.
-			//
-			// Unreachable over gRPC: the interceptor validates the whole
-			// PermissionBulkCheckRequest, and protovalidate recurses into
-			// repeated message fields, so a malformed item already fails the
-			// call with InvalidArgument. Kept because this handler is also
-			// callable directly, where a bad item should become a DENIED result
-			// instead of failing the whole batch.
-			v := protovalidate.Validate(checkRequestItem)
-			if v != nil {
-				resultChannel <- resultItem{
-					index: index,
-					response: &v1.PermissionCheckResponse{
-						Can: v1.CheckResult_CHECK_RESULT_DENIED,
-						Metadata: &v1.PermissionCheckResponseMetadata{
-							CheckCount: 0,
-						},
-					},
-				}
-				return
-			}
-
-			// Perform the check using existing Check function
-			checkRequest := &v1.PermissionCheckRequest{
-				TenantId:   request.GetTenantId(),
-				Subject:    checkRequestItem.GetSubject(),
-				Entity:     checkRequestItem.GetEntity(),
-				Permission: checkRequestItem.GetPermission(),
-				Metadata:   request.GetMetadata(),
-				Context:    request.GetContext(),
-				Arguments:  request.GetArguments(),
-			}
-			response, err := r.invoker.Check(ctx, checkRequest)
-			if err != nil {
-				// Log error but don't fail the entire bulk operation
-				slog.ErrorContext(ctx, "check failed in bulk operation", "error", err.Error(), "index", index)
-				resultChannel <- resultItem{
-					index: index,
-					response: &v1.PermissionCheckResponse{
-						Can: v1.CheckResult_CHECK_RESULT_DENIED,
-						Metadata: &v1.PermissionCheckResponseMetadata{
-							CheckCount: 1,
-						},
-					},
-				}
-				return
-			}
-
-			resultChannel <- resultItem{index: index, response: &v1.PermissionCheckResponse{
-				Can:      response.GetCan(),
-				Metadata: response.GetMetadata(),
-			}}
-		}(i, checkRequestItem)
-	}
-
-	// Once the function returns, we wait for all goroutines to finish, then close the resultChannel.
-	defer func() {
-		wg.Wait()
-		close(resultChannel)
-	}()
-
-	// We read the responses from the resultChannel.
-	// We expect as many responses as there are references in the entity.
-	results := make([]*v1.PermissionCheckResponse, len(request.GetItems()))
-	for range checkItems {
-		select {
-		// If we receive a response from the resultChannel, we check for errors.
-		case response := <-resultChannel:
-			// If there's no error, we add the result to our response's Results map.
-			// We use a mutex to safely update the map since multiple goroutines may be writing to it concurrently.
-			mutex.Lock()
-			results[response.index] = response.response
-			mutex.Unlock()
-
-		// If the context is done (i.e., canceled or deadline exceeded), we return an empty response and an error.
-		case <-ctx.Done():
-			return emptyResp, errors.New(v1.ErrorCode_ERROR_CODE_CANCELLED.String())
+	// A cursor resumes a previously partial batch. It is stateless: the client
+	// resubmits the same items and the cursor identifies the next offset.
+	fingerprint := bulkBatchFingerprint(request)
+	offset := 0
+	if cursorToken := request.GetCursor(); cursorToken != "" {
+		cursor, err := decodeBulkCursor(cursorToken)
+		if err != nil {
+			err = status.Error(codes.InvalidArgument, "invalid bulk check cursor: "+err.Error())
+			span.RecordError(err)
+			span.SetStatus(otelCodes.Error, err.Error())
+			return nil, err
 		}
+		if err := cursor.validateCursor(request, fingerprint); err != nil {
+			err = status.Error(codes.InvalidArgument, "invalid bulk check cursor: "+err.Error())
+			span.RecordError(err)
+			span.SetStatus(otelCodes.Error, err.Error())
+			return nil, err
+		}
+		offset = cursor.Offset
 	}
 
-	return &v1.PermissionBulkCheckResponse{
-		Results: results,
-	}, nil
+	if offset > len(checkItems) {
+		err := status.Error(codes.InvalidArgument, "bulk cursor offset is beyond the submitted items")
+		span.RecordError(err)
+		span.SetStatus(otelCodes.Error, err.Error())
+		return nil, err
+	}
+
+	shardSize, concurrency, pageSize := r.resolveBulkCallOptions(request)
+
+	// Stop slightly before the caller deadline so a partial page with a cursor
+	// is returned instead of the call being killed by a timeout.
+	workCtx, cancelBudget := bulkWorkContext(ctx)
+	defer cancelBudget()
+
+	windowEnd := len(checkItems)
+	if pageSize > 0 && offset+pageSize < windowEnd {
+		windowEnd = offset + pageSize
+	}
+
+	windowResults := executeBulkWindow(
+		workCtx,
+		r.invoker,
+		request,
+		offset,
+		windowEnd,
+		shardSize,
+		concurrency,
+	)
+
+	// The page is the contiguous run of definitive results starting at offset.
+	// Items left nil (their check was aborted by the budget) and any results
+	// beyond the first gap are resumed from the gap on the next call.
+	committed := 0
+	for committed < len(windowResults) && windowResults[committed] != nil {
+		committed++
+	}
+	pageResults := windowResults[:committed]
+	nextOffset := offset + committed
+
+	response := &v1.PermissionBulkCheckResponse{
+		Results:        pageResults,
+		StartIndex:     int32(offset),
+		TotalCount:     int32(len(checkItems)),
+		ProcessedCount: int32(nextOffset),
+		Completed:      nextOffset >= len(checkItems),
+	}
+
+	if !response.Completed {
+		response.NextCursor = encodeBulkCursor(&bulkCursorPayload{
+			Version:     bulkCursorVersion,
+			TenantID:    request.GetTenantId(),
+			Total:       len(checkItems),
+			Offset:      nextOffset,
+			Fingerprint: fingerprint,
+		})
+	}
+
+	return response, nil
 }
 
 // Expand - Get schema actions in a tree structure

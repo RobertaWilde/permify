@@ -1,7 +1,15 @@
 syntax = "proto3";
 package base.v1;
 
-option go_package = "github.com/Permify/permify/pkg/pb/base/v1";
+option go_package = "github.com/Permify/permify/pkg/pb/base/v1;basev1";
+option java_package = "com.base.v1";
+option java_outer_classname = "OpenapiProto";
+option java_multiple_files = true;
+option objc_class_prefix = "BXX";
+option csharp_namespace = "Base.V1";
+option php_namespace = "Base\\V1";
+option php_metadata_namespace = "Base\\V1\\GPBMetadata";
+option ruby_package = "Base::V1";
 
 import "protoc-gen-openapiv2/options/annotations.proto";
 

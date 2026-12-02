@@ -6,7 +6,15 @@ import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 
-option go_package = "github.com/Permify/permify/pkg/pb/base/v1";
+option go_package = "github.com/Permify/permify/pkg/pb/base/v1;basev1";
+option java_package = "com.base.v1";
+option java_outer_classname = "ServiceProto";
+option java_multiple_files = true;
+option objc_class_prefix = "BXX";
+option csharp_namespace = "Base.V1";
+option php_namespace = "Base\\V1";
+option php_metadata_namespace = "Base\\V1\\GPBMetadata";
+option ruby_package = "Base::V1";
 
 // ** PERMISSION SERVICE **
 // Permission service contains methods to interact with permissions.
@@ -153,7 +161,12 @@ service Permission {
 
   // BulkCheck method receives a PermissionBulkCheckRequest containing multiple check requests
   // and returns a PermissionBulkCheckResponse with results for each request.
-  // Maximum 100 requests can be processed in a single bulk operation.
+  // The batch is split into shards and checked with bounded concurrency. When a
+  // call cannot process the whole batch within its time/page budget, the
+  // response carries partial results together with an opaque next_cursor; pass
+  // the cursor back (with the same items) to continue. A call without a cursor
+  // that finishes the whole batch returns results aligned with the request items,
+  // preserving the original contract.
   rpc BulkCheck(PermissionBulkCheckRequest) returns (PermissionBulkCheckResponse) {
     // HTTP mapping for this method
     option (google.api.http) = {
@@ -165,7 +178,7 @@ service Permission {
       summary: "bulk check api"
       tags: ["Permission"]
       operation_id: "permissions.bulk-check"
-      description: "Check multiple permissions in a single request. Maximum 100 requests allowed."
+      description: "Check multiple permissions in a single request. Large batches are sharded and executed with bounded concurrency; partial responses include a next_cursor for continuation."
     };
   }
 
@@ -916,12 +929,13 @@ message PermissionBulkCheckRequest {
     (buf.validate.field).required = true
   ];
 
-  // List of permission check requests, maximum 100 items.
+  // List of permission check requests. Large batches are sharded and processed
+  // with bounded concurrency; use cursor/page_size for resumable pagination.
   repeated PermissionBulkCheckRequestItem items = 3 [
     json_name = "items",
     (buf.validate.field).repeated = {
       min_items: 1
-      max_items: 100
+      max_items: 100000
     }
   ];
 
@@ -933,12 +947,75 @@ message PermissionBulkCheckRequest {
 
   // Additional arguments associated with this request.
   repeated Argument arguments = 5 [json_name = "arguments"];
+
+  // Cursor is an opaque continuation token returned by a previous
+  // PermissionBulkCheckResponse when the batch was not fully processed.
+  // Send it back together with the same items to fetch the next page.
+  // Empty (the default) starts the batch from the first item.
+  string cursor = 6 [json_name = "cursor"];
+
+  // ShardSize is the number of items grouped into one scheduling shard.
+  // The server splits the batch into shards of this size and runs the checks
+  // inside each shard with the configured concurrency. Zero selects the
+  // server default.
+  int32 shard_size = 7 [
+    json_name = "shard_size",
+    (buf.validate.field).int32 = {
+      gte: 0
+      lte: 10000
+    }
+  ];
+
+  // Concurrency is the maximum number of individual permission checks that
+  // may run simultaneously for this call. Zero selects the server default.
+  int32 concurrency = 8 [
+    json_name = "concurrency",
+    (buf.validate.field).int32 = {
+      gte: 0
+      lte: 256
+    }
+  ];
+
+  // PageSize caps the number of items processed by this call. When the batch
+  // contains more items, the response returns the first page and a
+  // next_cursor. Zero means no count cap; the call may still return a cursor
+  // early when its deadline/time budget is exhausted.
+  int32 page_size = 9 [
+    json_name = "page_size",
+    (buf.validate.field).int32 = {
+      gte: 0
+      lte: 100000
+    }
+  ];
 }
 
 // PermissionBulkCheckResponse is the response message for the BulkCheck method in the Permission service.
 message PermissionBulkCheckResponse {
-  // List of permission check responses corresponding to each request.
+  // Permission check responses for the items covered by this response page,
+  // in request order. For a single-page call (the default whenever the whole
+  // batch completes in one call) results[i] corresponds to items[i], matching
+  // the original BulkCheck contract. For paged calls, results[0] corresponds
+  // to the request item at start_index.
   repeated PermissionCheckResponse results = 1 [json_name = "results"];
+
+  // NextCursor is the opaque token to continue fetching the remaining items.
+  // It is empty when every item of the batch has been processed.
+  string next_cursor = 2 [json_name = "next_cursor"];
+
+  // Completed is true when the response covers the final items of the batch
+  // (next_cursor is empty).
+  bool completed = 3 [json_name = "completed"];
+
+  // StartIndex is the index in the original request items of results[0].
+  int32 start_index = 4 [json_name = "start_index"];
+
+  // TotalCount is the total number of items in the request batch.
+  int32 total_count = 5 [json_name = "total_count"];
+
+  // ProcessedCount is the number of items covered by this response page,
+  // i.e. start_index + len(results); it is also the resume offset encoded in
+  // next_cursor.
+  int32 processed_count = 6 [json_name = "processed_count"];
 }
 
 // EXPAND

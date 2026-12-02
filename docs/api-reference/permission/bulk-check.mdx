@@ -3,11 +3,79 @@ title: Bulk Check
 openapi: post /v1/tenants/{tenant_id}/permissions/bulk-check
 ---
 
-The Bulk Check API allows you to check multiple permissions in a single request, significantly reducing network overhead and improving performance when you need to verify multiple access control decisions at once.
+The Bulk Check API checks multiple permissions in a single request, reducing
+network round trips and keeping authorization decisions consistent with the
+request metadata (for example a shared `snap_token`).
+
+Large batches (up to 100,000 items) are split into shards and executed with a
+bounded worker pool, so a single request no longer fans out one goroutine (and
+one storage/engine call) per item. The server applies back-pressure through
+the shard size and a global concurrency limit.
+
+**Request controls**
+
+- `items`: the permission checks to evaluate (required, 1–100,000).
+- `shard_size`: items per scheduling shard (default `256`, clamped to 1–10,000).
+- `concurrency`: maximum checks running at the same time (default `16`, clamped to 1–256).
+- `page_size`: maximum items processed by this call. When the batch is larger,
+  the response is a partial page with a `next_cursor` (default `0` = no count
+  cap; the call may still page early when its deadline is reached).
+- `cursor`: opaque continuation token from a previous partial response. Send it
+  back with the same `items` (and the same tenant/context) to fetch the next
+  page.
+
+**Response fields**
+
+- `results`: the decisions for the items covered by this page, in request order.
+  For a single-page call (the default whenever the whole batch finishes in one
+  call) `results[i]` corresponds to `items[i]`, exactly like the original API.
+- `start_index`: index in the original `items` of `results[0]`.
+- `total_count`: total number of submitted items.
+- `processed_count`: `start_index + len(results)`, the resume offset.
+- `completed`: `true` when every item has a result.
+- `next_cursor`: present (non-empty) only while items remain; use it to continue.
+
+A client merges pages by placing each page's `results` at `start_index`:
+
+```bash
+# First page (optionally force paging with page_size)
+curl -s -X POST "$PERMIFY_URL/v1/tenants/t1/permissions/bulk-check" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "metadata": {"depth": 20},
+    "page_size": 1000,
+    "items": [
+      {"entity": {"type": "repository", "id": "1"}, "permission": "push",
+       "subject": {"type": "user", "id": "alice"}}
+    ]
+  }'
+
+# Continuation: resend the same items and pass next_cursor
+curl -s -X POST "$PERMIFY_URL/v1/tenants/t1/permissions/bulk-check" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "metadata": {"depth": 20},
+    "page_size": 1000,
+    "cursor": "<next_cursor from the previous response>",
+    "items": [ /* the same full items array */ ]
+  }'
+```
+
+The cursor is stateless and bound to the tenant, batch size and batch contents;
+a mismatched or tampered cursor is rejected with `InvalidArgument` (HTTP 400).
+Cursor continuation issues fresh calls, so each page gets its own timeout
+budget; this is what keeps batches of tens of thousands of items from timing
+out. Server-wide defaults for shard size, concurrency and page size are
+configurable via `service.permission.bulk_shard_size`,
+`service.permission.bulk_concurrency` and `service.permission.bulk_page_size`
+(or the matching `--service-permission-bulk-*` flags and
+`PERMIFY_SERVICE_PERMISSION_BULK_*` environment variables).
 
 **Key Benefits:**
 
-- Check up to 100 permissions in a single API call
+- Check up to 100,000 permissions in a single API call with sharded,
+  concurrency-bounded execution
+- Resume unfinished work with an opaque cursor instead of retrying the batch
 - Reduce network round trips by batching multiple checks
 - All checks are evaluated against the same snapshot of your authorization data
 

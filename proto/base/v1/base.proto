@@ -7,7 +7,15 @@ import "google/protobuf/any.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/Permify/permify/pkg/pb/base/v1";
+option go_package = "github.com/Permify/permify/pkg/pb/base/v1;basev1";
+option java_package = "com.base.v1";
+option java_outer_classname = "BaseProto";
+option java_multiple_files = true;
+option objc_class_prefix = "BXX";
+option csharp_namespace = "Base.V1";
+option php_namespace = "Base\\V1";
+option php_metadata_namespace = "Base\\V1\\GPBMetadata";
+option ruby_package = "Base::V1";
 
 // Enumerates results of a check operation.
 enum CheckResult {

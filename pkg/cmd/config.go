@@ -88,6 +88,9 @@ func NewConfigCommand() *cobra.Command {
 	f.String("service-schema-cache-max-cost", conf.Service.Schema.Cache.MaxCost, "schema service cache max cost")
 	f.Int("service-permission-bulk-limit", conf.Service.Permission.BulkLimit, "bulk operations limit")
 	f.Int("service-permission-concurrency-limit", conf.Service.Permission.ConcurrencyLimit, "concurrency limit")
+	f.Int("service-permission-bulk-shard-size", conf.Service.Permission.BulkShardSize, "number of items per shard for BulkCheck (default 256)")
+	f.Int("service-permission-bulk-concurrency", conf.Service.Permission.BulkConcurrency, "maximum concurrent BulkCheck checks (default 16)")
+	f.Int("service-permission-bulk-page-size", conf.Service.Permission.BulkPageSize, "maximum items processed per BulkCheck call; 0 means no count cap (default 0)")
 	f.Int64("service-permission-cache-number-of-counters", conf.Service.Permission.Cache.NumberOfCounters, "permission service cache number of counters")
 	f.String("service-permission-cache-max-cost", conf.Service.Permission.Cache.MaxCost, "permission service cache max cost")
 	f.String("database-engine", conf.Database.Engine, "data source. e.g. postgres, memory")
@@ -222,6 +225,9 @@ func conf() func(cmd *cobra.Command, args []string) error { // Return config han
 			[]string{"service.schema.cache.max_cost", cfg.Service.Schema.Cache.MaxCost, getKeyOrigin(cmd, "service-schema-cache-max-cost", "PERMIFY_SERVICE_SCHEMA_CACHE_MAX_COST")},
 			[]string{"service.permission.bulk_limit", fmt.Sprintf("%v", cfg.Service.Permission.BulkLimit), getKeyOrigin(cmd, "service-permission-bulk-limit", "PERMIFY_SERVICE_PERMISSION_BULK_LIMIT")},
 			[]string{"service.permission.concurrency_limit", fmt.Sprintf("%v", cfg.Service.Permission.ConcurrencyLimit), getKeyOrigin(cmd, "service-permission-concurrency-limit", "PERMIFY_SERVICE_PERMISSION_CONCURRENCY_LIMIT")},
+			[]string{"service.permission.bulk_shard_size", fmt.Sprintf("%v", cfg.Service.Permission.BulkShardSize), getKeyOrigin(cmd, "service-permission-bulk-shard-size", "PERMIFY_SERVICE_PERMISSION_BULK_SHARD_SIZE")},
+			[]string{"service.permission.bulk_concurrency", fmt.Sprintf("%v", cfg.Service.Permission.BulkConcurrency), getKeyOrigin(cmd, "service-permission-bulk-concurrency", "PERMIFY_SERVICE_PERMISSION_BULK_CONCURRENCY")},
+			[]string{"service.permission.bulk_page_size", fmt.Sprintf("%v", cfg.Service.Permission.BulkPageSize), getKeyOrigin(cmd, "service-permission-bulk-page-size", "PERMIFY_SERVICE_PERMISSION_BULK_PAGE_SIZE")},
 			[]string{"service.permission.cache.number_of_counters", fmt.Sprintf("%v", cfg.Service.Permission.Cache.NumberOfCounters), getKeyOrigin(cmd, "service-permission-cache-number-of-counters", "PERMIFY_SERVICE_PERMISSION_CACHE_NUMBER_OF_COUNTERS")},
 			[]string{"service.permission.cache.max_cost", fmt.Sprintf("%v", cfg.Service.Permission.Cache.MaxCost), getKeyOrigin(cmd, "service-permission-cache-max-cost", "PERMIFY_SERVICE_PERMISSION_CACHE_MAX_COST")},
 			// DATABASE

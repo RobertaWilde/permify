@@ -147,8 +147,11 @@ type (
 
 	// Permission contains configuration for the permission service.
 	Permission struct {
-		BulkLimit        int   `mapstructure:"bulk_limit"`        // Limit for bulk operations
-		ConcurrencyLimit int   `mapstructure:"concurrency_limit"` // Limit for concurrent operations
+		BulkLimit        int   `mapstructure:"bulk_limit"`        // Limit for bulk operations (used by lookup bulk checker)
+		ConcurrencyLimit int   `mapstructure:"concurrency_limit"` // Limit for concurrent check engine operations
+		BulkShardSize    int   `mapstructure:"bulk_shard_size"`   // Items per shard for Permission.BulkCheck
+		BulkConcurrency  int   `mapstructure:"bulk_concurrency"`  // Max concurrent checks for Permission.BulkCheck
+		BulkPageSize     int   `mapstructure:"bulk_page_size"`    // Max items per BulkCheck call (0 = no count cap)
 		Cache            Cache `mapstructure:"cache"`             // Cache configuration for the permission service
 	}
 
@@ -347,6 +350,9 @@ func DefaultConfig() *Config {
 			Permission: Permission{
 				BulkLimit:        100,
 				ConcurrencyLimit: 100,
+				BulkShardSize:    256,
+				BulkConcurrency:  16,
+				BulkPageSize:     0,
 				Cache: Cache{
 					NumberOfCounters: 10_000,
 					MaxCost:          "10MiB",
