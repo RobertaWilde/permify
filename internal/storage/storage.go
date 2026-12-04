@@ -82,6 +82,12 @@ type DataWriter interface {
 	// Returns an encoded snapshot token representing the state of the database after the delete operation and any error encountered.
 	Delete(ctx context.Context, tenantID string, tupleFilter *base.TupleFilter, attributeFilter *base.AttributeFilter) (token token.EncodedSnapToken, err error)
 
+	// ReplaceAll atomically replaces ALL relationship tuples and attributes of a
+	// tenant with the provided collections. It is used by point-in-time rollback
+	// to restore an exact snapshot state. Returns an encoded snapshot token
+	// representing the state after the replacement.
+	ReplaceAll(ctx context.Context, tenantID string, tupleCollection *database.TupleCollection, attributesCollection *database.AttributeCollection) (token token.EncodedSnapToken, err error)
+
 	// RunBundle executes a specified data bundle for a given tenant.
 	// Returns an encoded snapshot token representing the state of the database after running the bundle and any error encountered.
 	RunBundle(ctx context.Context, tenantID string, arguments map[string]string, bundle *base.DataBundle) (token token.EncodedSnapToken, err error)
@@ -98,6 +104,10 @@ func (n *NoopDataWriter) Write(_ context.Context, _ string, _ *database.TupleCol
 }
 
 func (n *NoopDataWriter) Delete(_ context.Context, _ string, _ *base.TupleFilter, _ *base.AttributeFilter) (token.EncodedSnapToken, error) {
+	return token.NewNoopToken().Encode(), nil
+}
+
+func (n *NoopDataWriter) ReplaceAll(_ context.Context, _ string, _ *database.TupleCollection, _ *database.AttributeCollection) (token.EncodedSnapToken, error) {
 	return token.NewNoopToken().Encode(), nil
 }
 

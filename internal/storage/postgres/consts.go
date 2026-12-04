@@ -7,4 +7,6 @@ const (
 	TransactionsTable     = "transactions"
 	TenantsTable          = "tenants"
 	BundlesTable          = "bundles"
+	SnapshotsTable        = "snapshots"
+	AuditEventsTable      = "audit_events"
 )

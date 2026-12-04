@@ -68,6 +68,13 @@ func (w *TenantWriter) DeleteTenant(_ context.Context, tenantID string) (err err
 		}
 	}
 
+	// Snapshot and audit tables use the compound "tenant" index.
+	for _, table := range []string{constants.SnapshotsTable, constants.AuditEventsTable} {
+		if _, deleteErr := txn.DeleteAll(table, "tenant", tenantID); deleteErr != nil {
+			return errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())
+		}
+	}
+
 	// Finally, delete the tenant record
 	if _, err = txn.DeleteAll(constants.TenantsTable, "id", tenantID); err != nil {
 		return errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())

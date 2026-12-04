@@ -134,6 +134,88 @@ func (w *DataWriter) Delete(_ context.Context, tenantID string, tupleFilter *bas
 	return snapshot.NewToken(time.Now()).Encode(), nil
 }
 
+// ReplaceAll atomically replaces every relation tuple and attribute of the
+// tenant with the provided collections. It is the restore primitive used by
+// point-in-time snapshot rollback: after it returns, the tenant data is
+// exactly the supplied state.
+func (w *DataWriter) ReplaceAll(_ context.Context, tenantID string, tupleCollection *database.TupleCollection, attributeCollection *database.AttributeCollection) (token.EncodedSnapToken, error) {
+	txn := w.database.DB.Txn(true)
+	defer txn.Abort()
+
+	// Remove all existing relation tuples of the tenant.
+	tupleResult, err := txn.Get(constants.RelationTuplesTable, "id")
+	if err != nil {
+		return nil, errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())
+	}
+	tupleFit := memdb.NewFilterIterator(tupleResult, utils.FilterRelationTuplesQuery(tenantID, &base.TupleFilter{}))
+	for obj := tupleFit.Next(); obj != nil; obj = tupleFit.Next() {
+		existing, ok := obj.(storage.RelationTuple)
+		if !ok {
+			return nil, errors.New(base.ErrorCode_ERROR_CODE_TYPE_CONVERSATION.String())
+		}
+		if err = txn.Delete(constants.RelationTuplesTable, existing); err != nil {
+			return nil, errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())
+		}
+	}
+
+	// Remove all existing attributes of the tenant.
+	attributeResult, err := txn.Get(constants.AttributesTable, "id")
+	if err != nil {
+		return nil, errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())
+	}
+	attributeFit := memdb.NewFilterIterator(attributeResult, utils.FilterAttributesQuery(tenantID, &base.AttributeFilter{}))
+	for obj := attributeFit.Next(); obj != nil; obj = attributeFit.Next() {
+		existing, ok := obj.(storage.Attribute)
+		if !ok {
+			return nil, errors.New(base.ErrorCode_ERROR_CODE_TYPE_CONVERSATION.String())
+		}
+		if err = txn.Delete(constants.AttributesTable, existing); err != nil {
+			return nil, errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())
+		}
+	}
+
+	// Insert the restored tuples.
+	tupleIterator := tupleCollection.CreateTupleIterator()
+	for tupleIterator.HasNext() {
+		bt := tupleIterator.GetNext()
+		srelation := bt.GetSubject().GetRelation()
+		if srelation == tuple.ELLIPSIS {
+			srelation = ""
+		}
+		if err = txn.Insert(constants.RelationTuplesTable, storage.RelationTuple{
+			ID:              w.database.RelationTupleID(),
+			TenantID:        tenantID,
+			EntityType:      bt.GetEntity().GetType(),
+			EntityID:        bt.GetEntity().GetId(),
+			Relation:        bt.GetRelation(),
+			SubjectType:     bt.GetSubject().GetType(),
+			SubjectID:       bt.GetSubject().GetId(),
+			SubjectRelation: srelation,
+		}); err != nil {
+			return nil, errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())
+		}
+	}
+
+	// Insert the restored attributes.
+	attributeIterator := attributeCollection.CreateAttributeIterator()
+	for attributeIterator.HasNext() {
+		at := attributeIterator.GetNext()
+		if err = txn.Insert(constants.AttributesTable, storage.Attribute{
+			ID:         w.database.AttributeID(),
+			TenantID:   tenantID,
+			EntityType: at.GetEntity().GetType(),
+			EntityID:   at.GetEntity().GetId(),
+			Attribute:  at.GetAttribute(),
+			Value:      at.GetValue(),
+		}); err != nil {
+			return nil, errors.New(base.ErrorCode_ERROR_CODE_EXECUTION.String())
+		}
+	}
+
+	txn.Commit()
+	return snapshot.NewToken(time.Now()).Encode(), nil
+}
+
 // RunBundle executes a bundle of operations in the context of a given tenant.
 // It returns an EncodedSnapToken upon successful completion or an error if the operation fails.
 func (w *DataWriter) RunBundle(

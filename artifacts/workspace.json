@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid66790",
+  "B": "/home/dev/feedback/uid66790",
+  "sha": "c8e1c93de0a9e7d874f5846bcb8c4e358513d17e",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "Permify",
+    "repo": "permify",
+    "sha": "c8e1c93de0a9e7d874f5846bcb8c4e358513d17e"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "permify",
+    "cloneUrl": "https://github.com/RobertaWilde/permify.git"
+  },
+  "at": "2026-12-04T16:33:33.278Z"
+}

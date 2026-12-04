@@ -306,7 +306,7 @@ func TestNewContainerWiresDependencies(t *testing.T) {
 	tw := storage.NewNoopTenantWriter()
 	w := storage.NewNoopWatcher()
 
-	container := NewContainer(nil, dr, dw, br, bw, sr, sw, tr, tw, w)
+	container := NewContainer(nil, dr, dw, br, bw, sr, sw, tr, tw, w, nil)
 	if container == nil {
 		t.Fatal("expected container")
 	}

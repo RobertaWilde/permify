@@ -4,6 +4,7 @@ package base.v1;
 import "base/v1/base.proto";
 import "buf/validate/validate.proto";
 import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 
 option go_package = "github.com/Permify/permify/pkg/pb/base/v1";
@@ -3615,4 +3616,474 @@ message TenantListResponse {
 
   // continuous_token is a string that can be used to paginate and retrieve the next set of results.
   string continuous_token = 2 [json_name = "continuous_token"];
+}
+
+// ** SNAPSHOT SERVICE **
+// SnapshotService provides point-in-time snapshots of tenant relationship data
+// (relation tuples and attributes), compatibility validation before rollback,
+// point-in-time rollback and the audit trail of snapshot/rollback operations.
+service SnapshotService {
+  // CreateSnapshot captures the current relationship data of a tenant as an
+  // immutable point-in-time snapshot.
+  rpc CreateSnapshot(CreateSnapshotRequest) returns (CreateSnapshotResponse) {
+    option (google.api.http) = {
+      post: "/v1/tenants/{tenant_id}/snapshots"
+      body: "*"
+    };
+
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Create a point-in-time snapshot of relationship data"
+      tags: ["Snapshot"]
+      operation_id: "snapshot.create"
+    };
+  }
+
+  // ListSnapshots lists the snapshots stored for a tenant, newest first.
+  rpc ListSnapshots(ListSnapshotsRequest) returns (ListSnapshotsResponse) {
+    option (google.api.http) = {
+      get: "/v1/tenants/{tenant_id}/snapshots"
+    };
+
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "List relationship data snapshots"
+      tags: ["Snapshot"]
+      operation_id: "snapshot.list"
+    };
+  }
+
+  // GetSnapshot returns the metadata of a single snapshot.
+  rpc GetSnapshot(GetSnapshotRequest) returns (GetSnapshotResponse) {
+    option (google.api.http) = {
+      get: "/v1/tenants/{tenant_id}/snapshots/{snapshot_id}"
+    };
+
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Get a relationship data snapshot"
+      tags: ["Snapshot"]
+      operation_id: "snapshot.get"
+    };
+  }
+
+  // ValidateRollback checks whether the data contained in a snapshot is
+  // compatible with the current schema before a rollback is performed. It
+  // never mutates any data.
+  rpc ValidateRollback(ValidateRollbackRequest) returns (ValidateRollbackResponse) {
+    option (google.api.http) = {
+      post: "/v1/tenants/{tenant_id}/snapshots/{snapshot_id}/validate"
+      body: "*"
+    };
+
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Validate compatibility of a snapshot with the current schema"
+      tags: ["Snapshot"]
+      operation_id: "snapshot.validate_rollback"
+    };
+  }
+
+  // RollbackSnapshot restores the tenant relationship data to the exact state
+  // captured by the given snapshot. The server runs the compatibility
+  // validation first and refuses the rollback when blocking issues are found.
+  // Every rollback (including rejected and dry-run attempts) is recorded in the
+  // audit log.
+  rpc RollbackSnapshot(RollbackSnapshotRequest) returns (RollbackSnapshotResponse) {
+    option (google.api.http) = {
+      post: "/v1/tenants/{tenant_id}/snapshots/{snapshot_id}/rollback"
+      body: "*"
+    };
+
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Roll back relationship data to a point-in-time snapshot"
+      tags: ["Snapshot"]
+      operation_id: "snapshot.rollback"
+    };
+  }
+
+  // ListAuditEvents returns the audit trail of snapshot and rollback
+  // operations for a tenant, newest first.
+  rpc ListAuditEvents(ListAuditEventsRequest) returns (ListAuditEventsResponse) {
+    option (google.api.http) = {
+      get: "/v1/tenants/{tenant_id}/audit-events"
+    };
+
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "List snapshot and rollback audit events"
+      tags: ["Snapshot"]
+      operation_id: "snapshot.list_audit_events"
+    };
+  }
+
+  // DeleteSnapshot deletes a snapshot and its stored payload. Audit events
+  // referencing the snapshot are retained.
+  rpc DeleteSnapshot(DeleteSnapshotRequest) returns (DeleteSnapshotResponse) {
+    option (google.api.http) = {
+      delete: "/v1/tenants/{tenant_id}/snapshots/{snapshot_id}"
+    };
+
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      summary: "Delete a relationship data snapshot"
+      tags: ["Snapshot"]
+      operation_id: "snapshot.delete"
+    };
+  }
+}
+
+// Snapshot is the metadata of an immutable point-in-time capture of the
+// relationship data (tuples and attributes) of a tenant.
+message Snapshot {
+  // id is the unique identifier of the snapshot.
+  string id = 1 [json_name = "id"];
+
+  // tenant_id is the tenant the snapshot belongs to.
+  string tenant_id = 2 [json_name = "tenant_id"];
+
+  // name is an optional human readable name for the snapshot.
+  string name = 3 [json_name = "name"];
+
+  // description is an optional free form description.
+  string description = 4 [json_name = "description"];
+
+  // created_at is the time at which the snapshot was captured.
+  google.protobuf.Timestamp created_at = 5 [json_name = "created_at"];
+
+  // created_by identifies the actor (user/service/request) that created it.
+  string created_by = 6 [json_name = "created_by"];
+
+  // snap_token is the data snapshot token of the head state at capture time.
+  string snap_token = 7 [json_name = "snap_token"];
+
+  // schema_version is the schema version that was current when captured.
+  string schema_version = 8 [json_name = "schema_version"];
+
+  // tuple_count is the number of relation tuples captured.
+  uint64 tuple_count = 9 [json_name = "tuple_count"];
+
+  // attribute_count is the number of attributes captured.
+  uint64 attribute_count = 10 [json_name = "attribute_count"];
+
+  // checksum is the SHA-256 hex digest of the serialized snapshot payload.
+  string checksum = 11 [json_name = "checksum"];
+
+  // kind distinguishes user created snapshots ("manual") from the automatic
+  // safety snapshots taken before a rollback ("pre_rollback").
+  string kind = 12 [json_name = "kind"];
+}
+
+// SnapshotCompatibilityIssue describes a single incompatibility found while
+// validating a snapshot against the current schema.
+message SnapshotCompatibilityIssue {
+  // severity is either "ERROR" (blocks rollback) or "WARNING".
+  string severity = 1 [json_name = "severity"];
+
+  // code is a stable machine readable issue code.
+  string code = 2 [json_name = "code"];
+
+  // message is a human readable explanation.
+  string message = 3 [json_name = "message"];
+
+  // entity_type is the entity type involved, when applicable.
+  string entity_type = 4 [json_name = "entity_type"];
+
+  // entity_id is the entity id involved, when applicable.
+  string entity_id = 5 [json_name = "entity_id"];
+
+  // relation is the relation/permission involved, when applicable.
+  string relation = 6 [json_name = "relation"];
+
+  // subject_type is the subject type involved, when applicable.
+  string subject_type = 7 [json_name = "subject_type"];
+
+  // subject_id is the subject id involved, when applicable.
+  string subject_id = 8 [json_name = "subject_id"];
+}
+
+// RollbackCompatibilityReport is the result of validating a snapshot against
+// the schema currently active for the tenant.
+message RollbackCompatibilityReport {
+  // compatible is true when there are no blocking (ERROR) issues.
+  bool compatible = 1 [json_name = "compatible"];
+
+  // current_schema_version is the schema version active at validation time.
+  string current_schema_version = 2 [json_name = "current_schema_version"];
+
+  // snapshot_schema_version is the schema version recorded by the snapshot.
+  string snapshot_schema_version = 3 [json_name = "snapshot_schema_version"];
+
+  // tuples_checked is the number of tuples validated.
+  uint64 tuples_checked = 4 [json_name = "tuples_checked"];
+
+  // attributes_checked is the number of attributes validated.
+  uint64 attributes_checked = 5 [json_name = "attributes_checked"];
+
+  // issues is the list of compatibility findings.
+  repeated SnapshotCompatibilityIssue issues = 6 [json_name = "issues"];
+}
+
+// AuditEvent is an immutable record of a snapshot or rollback operation.
+message AuditEvent {
+  // id is the unique identifier of the audit event.
+  string id = 1 [json_name = "id"];
+
+  // tenant_id is the tenant the event belongs to.
+  string tenant_id = 2 [json_name = "tenant_id"];
+
+  // event_type is the stable event type, e.g.
+  // "snapshot.created", "snapshot.rollback", "snapshot.rollback_rejected",
+  // "snapshot.rollback_dry_run", "snapshot.deleted".
+  string event_type = 3 [json_name = "event_type"];
+
+  // action is a short human readable action label.
+  string action = 4 [json_name = "action"];
+
+  // actor is the principal that performed the action.
+  string actor = 5 [json_name = "actor"];
+
+  // created_at is the time at which the event was recorded.
+  google.protobuf.Timestamp created_at = 6 [json_name = "created_at"];
+
+  // snapshot_id is the snapshot the action targeted.
+  string snapshot_id = 7 [json_name = "snapshot_id"];
+
+  // snapshot_name is the name of the targeted snapshot, when available.
+  string snapshot_name = 8 [json_name = "snapshot_name"];
+
+  // status is the outcome: "success", "rejected" or "dry_run".
+  string status = 9 [json_name = "status"];
+
+  // detail is a JSON encoded string with structured operation details
+  // (counts, validation summary, new snapshot token, safety snapshot id).
+  string detail = 10 [json_name = "detail"];
+
+  // request_id is the optional caller supplied request/correlation id.
+  string request_id = 11 [json_name = "request_id"];
+
+  // safety_snapshot_id is the automatic pre-rollback safety snapshot, when created.
+  string safety_snapshot_id = 12 [json_name = "safety_snapshot_id"];
+}
+
+// SnapshotData is the exact relationship data payload captured by a snapshot.
+message SnapshotData {
+  // tuples are the captured relation tuples.
+  repeated Tuple tuples = 1 [json_name = "tuples"];
+
+  // attributes are the captured attributes.
+  repeated Attribute attributes = 2 [json_name = "attributes"];
+}
+
+// CreateSnapshotRequest is the request to create a snapshot.
+message CreateSnapshotRequest {
+  // tenant_id is the tenant whose data should be snapshotted.
+  string tenant_id = 1 [
+    json_name = "tenant_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // name is an optional name for the snapshot.
+  string name = 2 [json_name = "name"];
+
+  // description is an optional description.
+  string description = 3 [json_name = "description"];
+
+  // actor identifies the caller for the audit trail.
+  string actor = 4 [json_name = "actor"];
+
+  // request_id is an optional correlation id stored in the audit event.
+  string request_id = 5 [json_name = "request_id"];
+}
+
+// CreateSnapshotResponse is the response of CreateSnapshot.
+message CreateSnapshotResponse {
+  // snapshot is the created snapshot metadata.
+  Snapshot snapshot = 1 [json_name = "snapshot"];
+}
+
+// ListSnapshotsRequest is the request to list snapshots.
+message ListSnapshotsRequest {
+  // tenant_id is the tenant whose snapshots are listed.
+  string tenant_id = 1 [
+    json_name = "tenant_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // page_size is the maximum number of snapshots to return (1..100).
+  uint32 page_size = 2 [
+    json_name = "page_size",
+    (buf.validate.field).uint32 = {gte: 1, lte: 100},
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+
+  // continuous_token is the pagination token from a previous response.
+  string continuous_token = 3 [json_name = "continuous_token"];
+
+  // name_contains optionally filters snapshots by name substring.
+  string name_contains = 4 [json_name = "name_contains"];
+}
+
+// ListSnapshotsResponse is the response of ListSnapshots.
+message ListSnapshotsResponse {
+  // snapshots are the returned snapshots, newest first.
+  repeated Snapshot snapshots = 1 [json_name = "snapshots"];
+
+  // continuous_token is the token for the next page, empty on the last page.
+  string continuous_token = 2 [json_name = "continuous_token"];
+}
+
+// GetSnapshotRequest is the request to get a single snapshot.
+message GetSnapshotRequest {
+  // tenant_id is the tenant owning the snapshot.
+  string tenant_id = 1 [
+    json_name = "tenant_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // snapshot_id is the snapshot identifier.
+  string snapshot_id = 2 [
+    json_name = "snapshot_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+}
+
+// GetSnapshotResponse is the response of GetSnapshot.
+message GetSnapshotResponse {
+  // snapshot is the requested snapshot metadata.
+  Snapshot snapshot = 1 [json_name = "snapshot"];
+}
+
+// ValidateRollbackRequest is the request to validate a rollback target.
+message ValidateRollbackRequest {
+  // tenant_id is the tenant owning the snapshot.
+  string tenant_id = 1 [
+    json_name = "tenant_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // snapshot_id is the snapshot to validate.
+  string snapshot_id = 2 [
+    json_name = "snapshot_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+}
+
+// ValidateRollbackResponse is the response of ValidateRollback.
+message ValidateRollbackResponse {
+  // report is the compatibility report.
+  RollbackCompatibilityReport report = 1 [json_name = "report"];
+}
+
+// RollbackSnapshotRequest is the request to roll back to a snapshot.
+message RollbackSnapshotRequest {
+  // tenant_id is the tenant whose data should be restored.
+  string tenant_id = 1 [
+    json_name = "tenant_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // snapshot_id is the snapshot to restore.
+  string snapshot_id = 2 [
+    json_name = "snapshot_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // actor identifies the caller performing the rollback (audited).
+  string actor = 3 [json_name = "actor"];
+
+  // reason is an optional free form reason recorded in the audit event.
+  string reason = 4 [json_name = "reason"];
+
+  // request_id is an optional correlation id stored in the audit event.
+  string request_id = 5 [json_name = "request_id"];
+
+  // dry_run validates and reports what would happen without changing data.
+  bool dry_run = 6 [json_name = "dry_run"];
+
+  // create_safety_snapshot captures the current state before restoring so the
+  // rollback itself can be undone. When unset it defaults to true.
+  optional bool create_safety_snapshot = 7 [json_name = "create_safety_snapshot"];
+}
+
+// RollbackSnapshotResponse is the response of RollbackSnapshot.
+message RollbackSnapshotResponse {
+  // audit_event_id is the id of the audit event recording the rollback.
+  string audit_event_id = 1 [json_name = "audit_event_id"];
+
+  // snapshot_id is the restored snapshot id.
+  string snapshot_id = 2 [json_name = "snapshot_id"];
+
+  // new_snap_token is the head data token after the rollback.
+  string new_snap_token = 3 [json_name = "new_snap_token"];
+
+  // restored_tuples is the number of tuples restored.
+  uint64 restored_tuples = 4 [json_name = "restored_tuples"];
+
+  // restored_attributes is the number of attributes restored.
+  uint64 restored_attributes = 5 [json_name = "restored_attributes"];
+
+  // safety_snapshot_id is the automatic pre-rollback snapshot id, if created.
+  string safety_snapshot_id = 6 [json_name = "safety_snapshot_id"];
+
+  // report is the compatibility validation report used for the rollback.
+  RollbackCompatibilityReport report = 7 [json_name = "report"];
+
+  // rolled_back_at is the time at which the rollback completed.
+  google.protobuf.Timestamp rolled_back_at = 8 [json_name = "rolled_back_at"];
+}
+
+// ListAuditEventsRequest is the request to list audit events.
+message ListAuditEventsRequest {
+  // tenant_id is the tenant whose audit events are listed.
+  string tenant_id = 1 [
+    json_name = "tenant_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // page_size is the maximum number of events to return (1..100).
+  uint32 page_size = 2 [
+    json_name = "page_size",
+    (buf.validate.field).uint32 = {gte: 1, lte: 100},
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE
+  ];
+
+  // continuous_token is the pagination token from a previous response.
+  string continuous_token = 3 [json_name = "continuous_token"];
+
+  // event_type optionally filters by exact event type.
+  string event_type = 4 [json_name = "event_type"];
+
+  // snapshot_id optionally filters by targeted snapshot id.
+  string snapshot_id = 5 [json_name = "snapshot_id"];
+}
+
+// ListAuditEventsResponse is the response of ListAuditEvents.
+message ListAuditEventsResponse {
+  // audit_events are the returned events, newest first.
+  repeated AuditEvent audit_events = 1 [json_name = "audit_events"];
+
+  // continuous_token is the token for the next page, empty on the last page.
+  string continuous_token = 2 [json_name = "continuous_token"];
+}
+
+// DeleteSnapshotRequest is the request to delete a snapshot.
+message DeleteSnapshotRequest {
+  // tenant_id is the tenant owning the snapshot.
+  string tenant_id = 1 [
+    json_name = "tenant_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // snapshot_id is the snapshot to delete.
+  string snapshot_id = 2 [
+    json_name = "snapshot_id",
+    (buf.validate.field).string.min_len = 1
+  ];
+
+  // actor identifies the caller for the audit trail.
+  string actor = 3 [json_name = "actor"];
+}
+
+// DeleteSnapshotResponse is the response of DeleteSnapshot.
+message DeleteSnapshotResponse {
+  // deleted is true when the snapshot was deleted.
+  bool deleted = 1 [json_name = "deleted"];
+
+  // audit_event_id is the id of the audit event recording the deletion.
+  string audit_event_id = 2 [json_name = "audit_event_id"];
 }

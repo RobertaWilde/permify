@@ -37,6 +37,7 @@ import (
 	"github.com/Permify/permify/internal/config"
 	"github.com/Permify/permify/internal/invoke"
 	"github.com/Permify/permify/internal/middleware"
+	"github.com/Permify/permify/internal/snapshot"
 	"github.com/Permify/permify/internal/storage"
 	grpcV1 "github.com/Permify/permify/pkg/pb/base/v1"
 )
@@ -65,6 +66,9 @@ type Container struct {
 	TW storage.TenantWriter
 
 	W storage.Watcher
+
+	// Snapshot is the point-in-time snapshot/rollback/audit service.
+	Snapshot *snapshot.Service
 }
 
 // NewContainer is a constructor for the Container struct.
@@ -81,18 +85,20 @@ func NewContainer(
 	tr storage.TenantReader,
 	tw storage.TenantWriter,
 	w storage.Watcher,
+	snapService *snapshot.Service,
 ) *Container {
 	return &Container{
-		Invoker: invoker,
-		DR:      dr,
-		DW:      dw,
-		BR:      br,
-		BW:      bw,
-		SR:      sr,
-		SW:      sw,
-		TR:      tr,
-		TW:      tw,
-		W:       w,
+		Invoker:  invoker,
+		DR:       dr,
+		DW:       dw,
+		BR:       br,
+		BW:       bw,
+		SR:       sr,
+		SW:       sw,
+		TR:       tr,
+		TW:       tw,
+		W:        w,
+		Snapshot: snapService,
 	}
 }
 
@@ -203,6 +209,9 @@ func (s *Container) Run(
 	grpcV1.RegisterBundleServer(grpcServer, NewBundleServer(s.BR, s.BW))
 	grpcV1.RegisterTenancyServer(grpcServer, NewTenancyServer(s.TR, s.TW))
 	grpcV1.RegisterWatchServer(grpcServer, NewWatchServer(s.W, s.DR))
+	if s.Snapshot != nil {
+		grpcV1.RegisterSnapshotServiceServer(grpcServer, NewSnapshotServer(s.Snapshot))
+	}
 
 	// Register health check and reflection services for gRPC.
 	health.RegisterHealthServer(grpcServer, NewHealthServer()) // Register health server
@@ -353,6 +362,11 @@ func (s *Container) Run(
 		}
 		if err = grpcV1.RegisterTenancyHandler(ctx, mux, conn); err != nil {
 			return err
+		}
+		if s.Snapshot != nil {
+			if err = grpcV1.RegisterSnapshotServiceHandler(ctx, mux, conn); err != nil {
+				return err
+			}
 		}
 
 		corsHandler := cors.New(cors.Options{ // CORS configuration

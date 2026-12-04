@@ -1,6 +1,7 @@
 package factories
 
 import (
+	"github.com/Permify/permify/internal/snapshot"
 	"github.com/Permify/permify/internal/storage"
 	MMRepository "github.com/Permify/permify/internal/storage/memory"
 	PQRepository "github.com/Permify/permify/internal/storage/postgres"
@@ -145,5 +146,18 @@ func BundleWriterFactory(db database.Database) (repo storage.BundleWriter) {
 	default:
 		// For any other engine type, default to using a memory-based BundleWriter.
 		return MMRepository.NewBundleWriter(db.(*MMDatabase.Memory))
+	}
+}
+
+// SnapshotRepositoryFactory creates the snapshot/audit repository for the
+// configured database engine.
+func SnapshotRepositoryFactory(db database.Database) snapshot.Repository {
+	switch db.GetEngineType() {
+	case "postgres":
+		return PQRepository.NewSnapshotRepository(db.(*PQDatabase.Postgres))
+	case "memory":
+		return MMRepository.NewSnapshotRepository(db.(*MMDatabase.Memory))
+	default:
+		return MMRepository.NewSnapshotRepository(db.(*MMDatabase.Memory))
 	}
 }

@@ -7,4 +7,6 @@ const (
 	SchemaDefinitionsTable = "schema_definitions"
 	TenantsTable           = "tenants"
 	BundlesTable           = "bundles"
+	SnapshotsTable         = "snapshots"
+	AuditEventsTable       = "audit_events"
 )

@@ -12,6 +12,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -3894,11 +3895,1487 @@ func (x *TenantListResponse) GetContinuousToken() string {
 	return ""
 }
 
+// Snapshot is the metadata of an immutable point-in-time capture of the
+// relationship data (tuples and attributes) of a tenant.
+type Snapshot struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the unique identifier of the snapshot.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// tenant_id is the tenant the snapshot belongs to.
+	TenantId string `protobuf:"bytes,2,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// name is an optional human readable name for the snapshot.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// description is an optional free form description.
+	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	// created_at is the time at which the snapshot was captured.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,proto3" json:"created_at,omitempty"`
+	// created_by identifies the actor (user/service/request) that created it.
+	CreatedBy string `protobuf:"bytes,6,opt,name=created_by,proto3" json:"created_by,omitempty"`
+	// snap_token is the data snapshot token of the head state at capture time.
+	SnapToken string `protobuf:"bytes,7,opt,name=snap_token,proto3" json:"snap_token,omitempty"`
+	// schema_version is the schema version that was current when captured.
+	SchemaVersion string `protobuf:"bytes,8,opt,name=schema_version,proto3" json:"schema_version,omitempty"`
+	// tuple_count is the number of relation tuples captured.
+	TupleCount uint64 `protobuf:"varint,9,opt,name=tuple_count,proto3" json:"tuple_count,omitempty"`
+	// attribute_count is the number of attributes captured.
+	AttributeCount uint64 `protobuf:"varint,10,opt,name=attribute_count,proto3" json:"attribute_count,omitempty"`
+	// checksum is the SHA-256 hex digest of the serialized snapshot payload.
+	Checksum string `protobuf:"bytes,11,opt,name=checksum,proto3" json:"checksum,omitempty"`
+	// kind distinguishes user created snapshots ("manual") from the automatic
+	// safety snapshots taken before a rollback ("pre_rollback").
+	Kind          string `protobuf:"bytes,12,opt,name=kind,proto3" json:"kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Snapshot) Reset() {
+	*x = Snapshot{}
+	mi := &file_base_v1_service_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Snapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Snapshot) ProtoMessage() {}
+
+func (x *Snapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Snapshot.ProtoReflect.Descriptor instead.
+func (*Snapshot) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *Snapshot) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Snapshot) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *Snapshot) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Snapshot) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Snapshot) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Snapshot) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *Snapshot) GetSnapToken() string {
+	if x != nil {
+		return x.SnapToken
+	}
+	return ""
+}
+
+func (x *Snapshot) GetSchemaVersion() string {
+	if x != nil {
+		return x.SchemaVersion
+	}
+	return ""
+}
+
+func (x *Snapshot) GetTupleCount() uint64 {
+	if x != nil {
+		return x.TupleCount
+	}
+	return 0
+}
+
+func (x *Snapshot) GetAttributeCount() uint64 {
+	if x != nil {
+		return x.AttributeCount
+	}
+	return 0
+}
+
+func (x *Snapshot) GetChecksum() string {
+	if x != nil {
+		return x.Checksum
+	}
+	return ""
+}
+
+func (x *Snapshot) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+// SnapshotCompatibilityIssue describes a single incompatibility found while
+// validating a snapshot against the current schema.
+type SnapshotCompatibilityIssue struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// severity is either "ERROR" (blocks rollback) or "WARNING".
+	Severity string `protobuf:"bytes,1,opt,name=severity,proto3" json:"severity,omitempty"`
+	// code is a stable machine readable issue code.
+	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	// message is a human readable explanation.
+	Message string `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	// entity_type is the entity type involved, when applicable.
+	EntityType string `protobuf:"bytes,4,opt,name=entity_type,proto3" json:"entity_type,omitempty"`
+	// entity_id is the entity id involved, when applicable.
+	EntityId string `protobuf:"bytes,5,opt,name=entity_id,proto3" json:"entity_id,omitempty"`
+	// relation is the relation/permission involved, when applicable.
+	Relation string `protobuf:"bytes,6,opt,name=relation,proto3" json:"relation,omitempty"`
+	// subject_type is the subject type involved, when applicable.
+	SubjectType string `protobuf:"bytes,7,opt,name=subject_type,proto3" json:"subject_type,omitempty"`
+	// subject_id is the subject id involved, when applicable.
+	SubjectId     string `protobuf:"bytes,8,opt,name=subject_id,proto3" json:"subject_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotCompatibilityIssue) Reset() {
+	*x = SnapshotCompatibilityIssue{}
+	mi := &file_base_v1_service_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotCompatibilityIssue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotCompatibilityIssue) ProtoMessage() {}
+
+func (x *SnapshotCompatibilityIssue) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotCompatibilityIssue.ProtoReflect.Descriptor instead.
+func (*SnapshotCompatibilityIssue) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *SnapshotCompatibilityIssue) GetSeverity() string {
+	if x != nil {
+		return x.Severity
+	}
+	return ""
+}
+
+func (x *SnapshotCompatibilityIssue) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *SnapshotCompatibilityIssue) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *SnapshotCompatibilityIssue) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *SnapshotCompatibilityIssue) GetEntityId() string {
+	if x != nil {
+		return x.EntityId
+	}
+	return ""
+}
+
+func (x *SnapshotCompatibilityIssue) GetRelation() string {
+	if x != nil {
+		return x.Relation
+	}
+	return ""
+}
+
+func (x *SnapshotCompatibilityIssue) GetSubjectType() string {
+	if x != nil {
+		return x.SubjectType
+	}
+	return ""
+}
+
+func (x *SnapshotCompatibilityIssue) GetSubjectId() string {
+	if x != nil {
+		return x.SubjectId
+	}
+	return ""
+}
+
+// RollbackCompatibilityReport is the result of validating a snapshot against
+// the schema currently active for the tenant.
+type RollbackCompatibilityReport struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// compatible is true when there are no blocking (ERROR) issues.
+	Compatible bool `protobuf:"varint,1,opt,name=compatible,proto3" json:"compatible,omitempty"`
+	// current_schema_version is the schema version active at validation time.
+	CurrentSchemaVersion string `protobuf:"bytes,2,opt,name=current_schema_version,proto3" json:"current_schema_version,omitempty"`
+	// snapshot_schema_version is the schema version recorded by the snapshot.
+	SnapshotSchemaVersion string `protobuf:"bytes,3,opt,name=snapshot_schema_version,proto3" json:"snapshot_schema_version,omitempty"`
+	// tuples_checked is the number of tuples validated.
+	TuplesChecked uint64 `protobuf:"varint,4,opt,name=tuples_checked,proto3" json:"tuples_checked,omitempty"`
+	// attributes_checked is the number of attributes validated.
+	AttributesChecked uint64 `protobuf:"varint,5,opt,name=attributes_checked,proto3" json:"attributes_checked,omitempty"`
+	// issues is the list of compatibility findings.
+	Issues        []*SnapshotCompatibilityIssue `protobuf:"bytes,6,rep,name=issues,proto3" json:"issues,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RollbackCompatibilityReport) Reset() {
+	*x = RollbackCompatibilityReport{}
+	mi := &file_base_v1_service_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RollbackCompatibilityReport) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RollbackCompatibilityReport) ProtoMessage() {}
+
+func (x *RollbackCompatibilityReport) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RollbackCompatibilityReport.ProtoReflect.Descriptor instead.
+func (*RollbackCompatibilityReport) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *RollbackCompatibilityReport) GetCompatible() bool {
+	if x != nil {
+		return x.Compatible
+	}
+	return false
+}
+
+func (x *RollbackCompatibilityReport) GetCurrentSchemaVersion() string {
+	if x != nil {
+		return x.CurrentSchemaVersion
+	}
+	return ""
+}
+
+func (x *RollbackCompatibilityReport) GetSnapshotSchemaVersion() string {
+	if x != nil {
+		return x.SnapshotSchemaVersion
+	}
+	return ""
+}
+
+func (x *RollbackCompatibilityReport) GetTuplesChecked() uint64 {
+	if x != nil {
+		return x.TuplesChecked
+	}
+	return 0
+}
+
+func (x *RollbackCompatibilityReport) GetAttributesChecked() uint64 {
+	if x != nil {
+		return x.AttributesChecked
+	}
+	return 0
+}
+
+func (x *RollbackCompatibilityReport) GetIssues() []*SnapshotCompatibilityIssue {
+	if x != nil {
+		return x.Issues
+	}
+	return nil
+}
+
+// AuditEvent is an immutable record of a snapshot or rollback operation.
+type AuditEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the unique identifier of the audit event.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// tenant_id is the tenant the event belongs to.
+	TenantId string `protobuf:"bytes,2,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// event_type is the stable event type, e.g.
+	// "snapshot.created", "snapshot.rollback", "snapshot.rollback_rejected",
+	// "snapshot.rollback_dry_run", "snapshot.deleted".
+	EventType string `protobuf:"bytes,3,opt,name=event_type,proto3" json:"event_type,omitempty"`
+	// action is a short human readable action label.
+	Action string `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	// actor is the principal that performed the action.
+	Actor string `protobuf:"bytes,5,opt,name=actor,proto3" json:"actor,omitempty"`
+	// created_at is the time at which the event was recorded.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,proto3" json:"created_at,omitempty"`
+	// snapshot_id is the snapshot the action targeted.
+	SnapshotId string `protobuf:"bytes,7,opt,name=snapshot_id,proto3" json:"snapshot_id,omitempty"`
+	// snapshot_name is the name of the targeted snapshot, when available.
+	SnapshotName string `protobuf:"bytes,8,opt,name=snapshot_name,proto3" json:"snapshot_name,omitempty"`
+	// status is the outcome: "success", "rejected" or "dry_run".
+	Status string `protobuf:"bytes,9,opt,name=status,proto3" json:"status,omitempty"`
+	// detail is a JSON encoded string with structured operation details
+	// (counts, validation summary, new snapshot token, safety snapshot id).
+	Detail string `protobuf:"bytes,10,opt,name=detail,proto3" json:"detail,omitempty"`
+	// request_id is the optional caller supplied request/correlation id.
+	RequestId string `protobuf:"bytes,11,opt,name=request_id,proto3" json:"request_id,omitempty"`
+	// safety_snapshot_id is the automatic pre-rollback safety snapshot, when created.
+	SafetySnapshotId string `protobuf:"bytes,12,opt,name=safety_snapshot_id,proto3" json:"safety_snapshot_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *AuditEvent) Reset() {
+	*x = AuditEvent{}
+	mi := &file_base_v1_service_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuditEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuditEvent) ProtoMessage() {}
+
+func (x *AuditEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuditEvent.ProtoReflect.Descriptor instead.
+func (*AuditEvent) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *AuditEvent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetEventType() string {
+	if x != nil {
+		return x.EventType
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetActor() string {
+	if x != nil {
+		return x.Actor
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *AuditEvent) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetSnapshotName() string {
+	if x != nil {
+		return x.SnapshotName
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *AuditEvent) GetSafetySnapshotId() string {
+	if x != nil {
+		return x.SafetySnapshotId
+	}
+	return ""
+}
+
+// SnapshotData is the exact relationship data payload captured by a snapshot.
+type SnapshotData struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tuples are the captured relation tuples.
+	Tuples []*Tuple `protobuf:"bytes,1,rep,name=tuples,proto3" json:"tuples,omitempty"`
+	// attributes are the captured attributes.
+	Attributes    []*Attribute `protobuf:"bytes,2,rep,name=attributes,proto3" json:"attributes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotData) Reset() {
+	*x = SnapshotData{}
+	mi := &file_base_v1_service_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotData) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotData) ProtoMessage() {}
+
+func (x *SnapshotData) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotData.ProtoReflect.Descriptor instead.
+func (*SnapshotData) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *SnapshotData) GetTuples() []*Tuple {
+	if x != nil {
+		return x.Tuples
+	}
+	return nil
+}
+
+func (x *SnapshotData) GetAttributes() []*Attribute {
+	if x != nil {
+		return x.Attributes
+	}
+	return nil
+}
+
+// CreateSnapshotRequest is the request to create a snapshot.
+type CreateSnapshotRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id is the tenant whose data should be snapshotted.
+	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// name is an optional name for the snapshot.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// description is an optional description.
+	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	// actor identifies the caller for the audit trail.
+	Actor string `protobuf:"bytes,4,opt,name=actor,proto3" json:"actor,omitempty"`
+	// request_id is an optional correlation id stored in the audit event.
+	RequestId     string `protobuf:"bytes,5,opt,name=request_id,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSnapshotRequest) Reset() {
+	*x = CreateSnapshotRequest{}
+	mi := &file_base_v1_service_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSnapshotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSnapshotRequest) ProtoMessage() {}
+
+func (x *CreateSnapshotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSnapshotRequest.ProtoReflect.Descriptor instead.
+func (*CreateSnapshotRequest) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *CreateSnapshotRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *CreateSnapshotRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateSnapshotRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateSnapshotRequest) GetActor() string {
+	if x != nil {
+		return x.Actor
+	}
+	return ""
+}
+
+func (x *CreateSnapshotRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// CreateSnapshotResponse is the response of CreateSnapshot.
+type CreateSnapshotResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// snapshot is the created snapshot metadata.
+	Snapshot      *Snapshot `protobuf:"bytes,1,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSnapshotResponse) Reset() {
+	*x = CreateSnapshotResponse{}
+	mi := &file_base_v1_service_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSnapshotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSnapshotResponse) ProtoMessage() {}
+
+func (x *CreateSnapshotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSnapshotResponse.ProtoReflect.Descriptor instead.
+func (*CreateSnapshotResponse) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *CreateSnapshotResponse) GetSnapshot() *Snapshot {
+	if x != nil {
+		return x.Snapshot
+	}
+	return nil
+}
+
+// ListSnapshotsRequest is the request to list snapshots.
+type ListSnapshotsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id is the tenant whose snapshots are listed.
+	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// page_size is the maximum number of snapshots to return (1..100).
+	PageSize uint32 `protobuf:"varint,2,opt,name=page_size,proto3" json:"page_size,omitempty"`
+	// continuous_token is the pagination token from a previous response.
+	ContinuousToken string `protobuf:"bytes,3,opt,name=continuous_token,proto3" json:"continuous_token,omitempty"`
+	// name_contains optionally filters snapshots by name substring.
+	NameContains  string `protobuf:"bytes,4,opt,name=name_contains,proto3" json:"name_contains,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSnapshotsRequest) Reset() {
+	*x = ListSnapshotsRequest{}
+	mi := &file_base_v1_service_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSnapshotsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSnapshotsRequest) ProtoMessage() {}
+
+func (x *ListSnapshotsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSnapshotsRequest.ProtoReflect.Descriptor instead.
+func (*ListSnapshotsRequest) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *ListSnapshotsRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *ListSnapshotsRequest) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListSnapshotsRequest) GetContinuousToken() string {
+	if x != nil {
+		return x.ContinuousToken
+	}
+	return ""
+}
+
+func (x *ListSnapshotsRequest) GetNameContains() string {
+	if x != nil {
+		return x.NameContains
+	}
+	return ""
+}
+
+// ListSnapshotsResponse is the response of ListSnapshots.
+type ListSnapshotsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// snapshots are the returned snapshots, newest first.
+	Snapshots []*Snapshot `protobuf:"bytes,1,rep,name=snapshots,proto3" json:"snapshots,omitempty"`
+	// continuous_token is the token for the next page, empty on the last page.
+	ContinuousToken string `protobuf:"bytes,2,opt,name=continuous_token,proto3" json:"continuous_token,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ListSnapshotsResponse) Reset() {
+	*x = ListSnapshotsResponse{}
+	mi := &file_base_v1_service_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSnapshotsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSnapshotsResponse) ProtoMessage() {}
+
+func (x *ListSnapshotsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSnapshotsResponse.ProtoReflect.Descriptor instead.
+func (*ListSnapshotsResponse) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *ListSnapshotsResponse) GetSnapshots() []*Snapshot {
+	if x != nil {
+		return x.Snapshots
+	}
+	return nil
+}
+
+func (x *ListSnapshotsResponse) GetContinuousToken() string {
+	if x != nil {
+		return x.ContinuousToken
+	}
+	return ""
+}
+
+// GetSnapshotRequest is the request to get a single snapshot.
+type GetSnapshotRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id is the tenant owning the snapshot.
+	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// snapshot_id is the snapshot identifier.
+	SnapshotId    string `protobuf:"bytes,2,opt,name=snapshot_id,proto3" json:"snapshot_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSnapshotRequest) Reset() {
+	*x = GetSnapshotRequest{}
+	mi := &file_base_v1_service_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSnapshotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSnapshotRequest) ProtoMessage() {}
+
+func (x *GetSnapshotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSnapshotRequest.ProtoReflect.Descriptor instead.
+func (*GetSnapshotRequest) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *GetSnapshotRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *GetSnapshotRequest) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+// GetSnapshotResponse is the response of GetSnapshot.
+type GetSnapshotResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// snapshot is the requested snapshot metadata.
+	Snapshot      *Snapshot `protobuf:"bytes,1,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSnapshotResponse) Reset() {
+	*x = GetSnapshotResponse{}
+	mi := &file_base_v1_service_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSnapshotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSnapshotResponse) ProtoMessage() {}
+
+func (x *GetSnapshotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSnapshotResponse.ProtoReflect.Descriptor instead.
+func (*GetSnapshotResponse) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *GetSnapshotResponse) GetSnapshot() *Snapshot {
+	if x != nil {
+		return x.Snapshot
+	}
+	return nil
+}
+
+// ValidateRollbackRequest is the request to validate a rollback target.
+type ValidateRollbackRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id is the tenant owning the snapshot.
+	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// snapshot_id is the snapshot to validate.
+	SnapshotId    string `protobuf:"bytes,2,opt,name=snapshot_id,proto3" json:"snapshot_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ValidateRollbackRequest) Reset() {
+	*x = ValidateRollbackRequest{}
+	mi := &file_base_v1_service_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateRollbackRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateRollbackRequest) ProtoMessage() {}
+
+func (x *ValidateRollbackRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateRollbackRequest.ProtoReflect.Descriptor instead.
+func (*ValidateRollbackRequest) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *ValidateRollbackRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *ValidateRollbackRequest) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+// ValidateRollbackResponse is the response of ValidateRollback.
+type ValidateRollbackResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// report is the compatibility report.
+	Report        *RollbackCompatibilityReport `protobuf:"bytes,1,opt,name=report,proto3" json:"report,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ValidateRollbackResponse) Reset() {
+	*x = ValidateRollbackResponse{}
+	mi := &file_base_v1_service_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ValidateRollbackResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ValidateRollbackResponse) ProtoMessage() {}
+
+func (x *ValidateRollbackResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ValidateRollbackResponse.ProtoReflect.Descriptor instead.
+func (*ValidateRollbackResponse) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *ValidateRollbackResponse) GetReport() *RollbackCompatibilityReport {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+// RollbackSnapshotRequest is the request to roll back to a snapshot.
+type RollbackSnapshotRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id is the tenant whose data should be restored.
+	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// snapshot_id is the snapshot to restore.
+	SnapshotId string `protobuf:"bytes,2,opt,name=snapshot_id,proto3" json:"snapshot_id,omitempty"`
+	// actor identifies the caller performing the rollback (audited).
+	Actor string `protobuf:"bytes,3,opt,name=actor,proto3" json:"actor,omitempty"`
+	// reason is an optional free form reason recorded in the audit event.
+	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// request_id is an optional correlation id stored in the audit event.
+	RequestId string `protobuf:"bytes,5,opt,name=request_id,proto3" json:"request_id,omitempty"`
+	// dry_run validates and reports what would happen without changing data.
+	DryRun bool `protobuf:"varint,6,opt,name=dry_run,proto3" json:"dry_run,omitempty"`
+	// create_safety_snapshot captures the current state before restoring so the
+	// rollback itself can be undone. When unset it defaults to true.
+	CreateSafetySnapshot *bool `protobuf:"varint,7,opt,name=create_safety_snapshot,proto3,oneof" json:"create_safety_snapshot,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *RollbackSnapshotRequest) Reset() {
+	*x = RollbackSnapshotRequest{}
+	mi := &file_base_v1_service_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RollbackSnapshotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RollbackSnapshotRequest) ProtoMessage() {}
+
+func (x *RollbackSnapshotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RollbackSnapshotRequest.ProtoReflect.Descriptor instead.
+func (*RollbackSnapshotRequest) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *RollbackSnapshotRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotRequest) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotRequest) GetActor() string {
+	if x != nil {
+		return x.Actor
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotRequest) GetDryRun() bool {
+	if x != nil {
+		return x.DryRun
+	}
+	return false
+}
+
+func (x *RollbackSnapshotRequest) GetCreateSafetySnapshot() bool {
+	if x != nil && x.CreateSafetySnapshot != nil {
+		return *x.CreateSafetySnapshot
+	}
+	return false
+}
+
+// RollbackSnapshotResponse is the response of RollbackSnapshot.
+type RollbackSnapshotResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// audit_event_id is the id of the audit event recording the rollback.
+	AuditEventId string `protobuf:"bytes,1,opt,name=audit_event_id,proto3" json:"audit_event_id,omitempty"`
+	// snapshot_id is the restored snapshot id.
+	SnapshotId string `protobuf:"bytes,2,opt,name=snapshot_id,proto3" json:"snapshot_id,omitempty"`
+	// new_snap_token is the head data token after the rollback.
+	NewSnapToken string `protobuf:"bytes,3,opt,name=new_snap_token,proto3" json:"new_snap_token,omitempty"`
+	// restored_tuples is the number of tuples restored.
+	RestoredTuples uint64 `protobuf:"varint,4,opt,name=restored_tuples,proto3" json:"restored_tuples,omitempty"`
+	// restored_attributes is the number of attributes restored.
+	RestoredAttributes uint64 `protobuf:"varint,5,opt,name=restored_attributes,proto3" json:"restored_attributes,omitempty"`
+	// safety_snapshot_id is the automatic pre-rollback snapshot id, if created.
+	SafetySnapshotId string `protobuf:"bytes,6,opt,name=safety_snapshot_id,proto3" json:"safety_snapshot_id,omitempty"`
+	// report is the compatibility validation report used for the rollback.
+	Report *RollbackCompatibilityReport `protobuf:"bytes,7,opt,name=report,proto3" json:"report,omitempty"`
+	// rolled_back_at is the time at which the rollback completed.
+	RolledBackAt  *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=rolled_back_at,proto3" json:"rolled_back_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RollbackSnapshotResponse) Reset() {
+	*x = RollbackSnapshotResponse{}
+	mi := &file_base_v1_service_proto_msgTypes[79]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RollbackSnapshotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RollbackSnapshotResponse) ProtoMessage() {}
+
+func (x *RollbackSnapshotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[79]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RollbackSnapshotResponse.ProtoReflect.Descriptor instead.
+func (*RollbackSnapshotResponse) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{79}
+}
+
+func (x *RollbackSnapshotResponse) GetAuditEventId() string {
+	if x != nil {
+		return x.AuditEventId
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotResponse) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotResponse) GetNewSnapToken() string {
+	if x != nil {
+		return x.NewSnapToken
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotResponse) GetRestoredTuples() uint64 {
+	if x != nil {
+		return x.RestoredTuples
+	}
+	return 0
+}
+
+func (x *RollbackSnapshotResponse) GetRestoredAttributes() uint64 {
+	if x != nil {
+		return x.RestoredAttributes
+	}
+	return 0
+}
+
+func (x *RollbackSnapshotResponse) GetSafetySnapshotId() string {
+	if x != nil {
+		return x.SafetySnapshotId
+	}
+	return ""
+}
+
+func (x *RollbackSnapshotResponse) GetReport() *RollbackCompatibilityReport {
+	if x != nil {
+		return x.Report
+	}
+	return nil
+}
+
+func (x *RollbackSnapshotResponse) GetRolledBackAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RolledBackAt
+	}
+	return nil
+}
+
+// ListAuditEventsRequest is the request to list audit events.
+type ListAuditEventsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id is the tenant whose audit events are listed.
+	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// page_size is the maximum number of events to return (1..100).
+	PageSize uint32 `protobuf:"varint,2,opt,name=page_size,proto3" json:"page_size,omitempty"`
+	// continuous_token is the pagination token from a previous response.
+	ContinuousToken string `protobuf:"bytes,3,opt,name=continuous_token,proto3" json:"continuous_token,omitempty"`
+	// event_type optionally filters by exact event type.
+	EventType string `protobuf:"bytes,4,opt,name=event_type,proto3" json:"event_type,omitempty"`
+	// snapshot_id optionally filters by targeted snapshot id.
+	SnapshotId    string `protobuf:"bytes,5,opt,name=snapshot_id,proto3" json:"snapshot_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAuditEventsRequest) Reset() {
+	*x = ListAuditEventsRequest{}
+	mi := &file_base_v1_service_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuditEventsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuditEventsRequest) ProtoMessage() {}
+
+func (x *ListAuditEventsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuditEventsRequest.ProtoReflect.Descriptor instead.
+func (*ListAuditEventsRequest) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{80}
+}
+
+func (x *ListAuditEventsRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *ListAuditEventsRequest) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListAuditEventsRequest) GetContinuousToken() string {
+	if x != nil {
+		return x.ContinuousToken
+	}
+	return ""
+}
+
+func (x *ListAuditEventsRequest) GetEventType() string {
+	if x != nil {
+		return x.EventType
+	}
+	return ""
+}
+
+func (x *ListAuditEventsRequest) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+// ListAuditEventsResponse is the response of ListAuditEvents.
+type ListAuditEventsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// audit_events are the returned events, newest first.
+	AuditEvents []*AuditEvent `protobuf:"bytes,1,rep,name=audit_events,proto3" json:"audit_events,omitempty"`
+	// continuous_token is the token for the next page, empty on the last page.
+	ContinuousToken string `protobuf:"bytes,2,opt,name=continuous_token,proto3" json:"continuous_token,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ListAuditEventsResponse) Reset() {
+	*x = ListAuditEventsResponse{}
+	mi := &file_base_v1_service_proto_msgTypes[81]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuditEventsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuditEventsResponse) ProtoMessage() {}
+
+func (x *ListAuditEventsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[81]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuditEventsResponse.ProtoReflect.Descriptor instead.
+func (*ListAuditEventsResponse) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *ListAuditEventsResponse) GetAuditEvents() []*AuditEvent {
+	if x != nil {
+		return x.AuditEvents
+	}
+	return nil
+}
+
+func (x *ListAuditEventsResponse) GetContinuousToken() string {
+	if x != nil {
+		return x.ContinuousToken
+	}
+	return ""
+}
+
+// DeleteSnapshotRequest is the request to delete a snapshot.
+type DeleteSnapshotRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// tenant_id is the tenant owning the snapshot.
+	TenantId string `protobuf:"bytes,1,opt,name=tenant_id,proto3" json:"tenant_id,omitempty"`
+	// snapshot_id is the snapshot to delete.
+	SnapshotId string `protobuf:"bytes,2,opt,name=snapshot_id,proto3" json:"snapshot_id,omitempty"`
+	// actor identifies the caller for the audit trail.
+	Actor         string `protobuf:"bytes,3,opt,name=actor,proto3" json:"actor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSnapshotRequest) Reset() {
+	*x = DeleteSnapshotRequest{}
+	mi := &file_base_v1_service_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSnapshotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSnapshotRequest) ProtoMessage() {}
+
+func (x *DeleteSnapshotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSnapshotRequest.ProtoReflect.Descriptor instead.
+func (*DeleteSnapshotRequest) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{82}
+}
+
+func (x *DeleteSnapshotRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
+func (x *DeleteSnapshotRequest) GetSnapshotId() string {
+	if x != nil {
+		return x.SnapshotId
+	}
+	return ""
+}
+
+func (x *DeleteSnapshotRequest) GetActor() string {
+	if x != nil {
+		return x.Actor
+	}
+	return ""
+}
+
+// DeleteSnapshotResponse is the response of DeleteSnapshot.
+type DeleteSnapshotResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// deleted is true when the snapshot was deleted.
+	Deleted bool `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	// audit_event_id is the id of the audit event recording the deletion.
+	AuditEventId  string `protobuf:"bytes,2,opt,name=audit_event_id,proto3" json:"audit_event_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSnapshotResponse) Reset() {
+	*x = DeleteSnapshotResponse{}
+	mi := &file_base_v1_service_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSnapshotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSnapshotResponse) ProtoMessage() {}
+
+func (x *DeleteSnapshotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_base_v1_service_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSnapshotResponse.ProtoReflect.Descriptor instead.
+func (*DeleteSnapshotResponse) Descriptor() ([]byte, []int) {
+	return file_base_v1_service_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *DeleteSnapshotResponse) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
+func (x *DeleteSnapshotResponse) GetAuditEventId() string {
+	if x != nil {
+		return x.AuditEventId
+	}
+	return ""
+}
+
 var File_base_v1_service_proto protoreflect.FileDescriptor
 
 const file_base_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x15base/v1/service.proto\x12\abase.v1\x1a\x12base/v1/base.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\"\xf4\x06\n" +
+	"\x15base/v1/service.proto\x12\abase.v1\x1a\x12base/v1/base.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\"\xf4\x06\n" +
 	"\x16PermissionCheckRequest\x12\xa7\x02\n" +
 	"\ttenant_id\x18\x01 \x01(\tB\x88\x02\x92A\xd9\x012\xd6\x01Identifier of the tenant, if you are not using multi-tenancy (have only one tenant) use pre-inserted tenant <code>t1</code> for this field. Required, and must match the pattern \\“[a-zA-Z0-9-,]+\\“, max 64 bytes.\xbaH(r&(\x80\x012!^([a-zA-Z0-9_\\-@\\.:+]{1,128}|\\*)$R\ttenant_id\x12K\n" +
 	"\bmetadata\x18\x02 \x01(\v2'.base.v1.PermissionCheckRequestMetadataB\x06\xbaH\x03\xc8\x01\x01R\bmetadata\x12B\n" +
@@ -4194,7 +5671,139 @@ const file_base_v1_service_proto_rawDesc = "" +
 	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token\"k\n" +
 	"\x12TenantListResponse\x12)\n" +
 	"\atenants\x18\x01 \x03(\v2\x0f.base.v1.TenantR\atenants\x12*\n" +
-	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token2\xafN\n" +
+	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token\"\x8e\x03\n" +
+	"\bSnapshot\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1c\n" +
+	"\ttenant_id\x18\x02 \x01(\tR\ttenant_id\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12:\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"created_at\x12\x1e\n" +
+	"\n" +
+	"created_by\x18\x06 \x01(\tR\n" +
+	"created_by\x12\x1e\n" +
+	"\n" +
+	"snap_token\x18\a \x01(\tR\n" +
+	"snap_token\x12&\n" +
+	"\x0eschema_version\x18\b \x01(\tR\x0eschema_version\x12 \n" +
+	"\vtuple_count\x18\t \x01(\x04R\vtuple_count\x12(\n" +
+	"\x0fattribute_count\x18\n" +
+	" \x01(\x04R\x0fattribute_count\x12\x1a\n" +
+	"\bchecksum\x18\v \x01(\tR\bchecksum\x12\x12\n" +
+	"\x04kind\x18\f \x01(\tR\x04kind\"\x86\x02\n" +
+	"\x1aSnapshotCompatibilityIssue\x12\x1a\n" +
+	"\bseverity\x18\x01 \x01(\tR\bseverity\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\x12 \n" +
+	"\ventity_type\x18\x04 \x01(\tR\ventity_type\x12\x1c\n" +
+	"\tentity_id\x18\x05 \x01(\tR\tentity_id\x12\x1a\n" +
+	"\brelation\x18\x06 \x01(\tR\brelation\x12\"\n" +
+	"\fsubject_type\x18\a \x01(\tR\fsubject_type\x12\x1e\n" +
+	"\n" +
+	"subject_id\x18\b \x01(\tR\n" +
+	"subject_id\"\xc4\x02\n" +
+	"\x1bRollbackCompatibilityReport\x12\x1e\n" +
+	"\n" +
+	"compatible\x18\x01 \x01(\bR\n" +
+	"compatible\x126\n" +
+	"\x16current_schema_version\x18\x02 \x01(\tR\x16current_schema_version\x128\n" +
+	"\x17snapshot_schema_version\x18\x03 \x01(\tR\x17snapshot_schema_version\x12&\n" +
+	"\x0etuples_checked\x18\x04 \x01(\x04R\x0etuples_checked\x12.\n" +
+	"\x12attributes_checked\x18\x05 \x01(\x04R\x12attributes_checked\x12;\n" +
+	"\x06issues\x18\x06 \x03(\v2#.base.v1.SnapshotCompatibilityIssueR\x06issues\"\x8c\x03\n" +
+	"\n" +
+	"AuditEvent\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1c\n" +
+	"\ttenant_id\x18\x02 \x01(\tR\ttenant_id\x12\x1e\n" +
+	"\n" +
+	"event_type\x18\x03 \x01(\tR\n" +
+	"event_type\x12\x16\n" +
+	"\x06action\x18\x04 \x01(\tR\x06action\x12\x14\n" +
+	"\x05actor\x18\x05 \x01(\tR\x05actor\x12:\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"created_at\x12 \n" +
+	"\vsnapshot_id\x18\a \x01(\tR\vsnapshot_id\x12$\n" +
+	"\rsnapshot_name\x18\b \x01(\tR\rsnapshot_name\x12\x16\n" +
+	"\x06status\x18\t \x01(\tR\x06status\x12\x16\n" +
+	"\x06detail\x18\n" +
+	" \x01(\tR\x06detail\x12\x1e\n" +
+	"\n" +
+	"request_id\x18\v \x01(\tR\n" +
+	"request_id\x12.\n" +
+	"\x12safety_snapshot_id\x18\f \x01(\tR\x12safety_snapshot_id\"j\n" +
+	"\fSnapshotData\x12&\n" +
+	"\x06tuples\x18\x01 \x03(\v2\x0e.base.v1.TupleR\x06tuples\x122\n" +
+	"\n" +
+	"attributes\x18\x02 \x03(\v2\x12.base.v1.AttributeR\n" +
+	"attributes\"\xaa\x01\n" +
+	"\x15CreateSnapshotRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\ttenant_id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x14\n" +
+	"\x05actor\x18\x04 \x01(\tR\x05actor\x12\x1e\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tR\n" +
+	"request_id\"G\n" +
+	"\x16CreateSnapshotResponse\x12-\n" +
+	"\bsnapshot\x18\x01 \x01(\v2\x11.base.v1.SnapshotR\bsnapshot\"\xbb\x01\n" +
+	"\x14ListSnapshotsRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\ttenant_id\x12*\n" +
+	"\tpage_size\x18\x02 \x01(\rB\f\xbaH\t\xd8\x01\x01*\x04\x18d(\x01R\tpage_size\x12*\n" +
+	"\x10continuous_token\x18\x03 \x01(\tR\x10continuous_token\x12$\n" +
+	"\rname_contains\x18\x04 \x01(\tR\rname_contains\"t\n" +
+	"\x15ListSnapshotsResponse\x12/\n" +
+	"\tsnapshots\x18\x01 \x03(\v2\x11.base.v1.SnapshotR\tsnapshots\x12*\n" +
+	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token\"f\n" +
+	"\x12GetSnapshotRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\ttenant_id\x12)\n" +
+	"\vsnapshot_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\vsnapshot_id\"D\n" +
+	"\x13GetSnapshotResponse\x12-\n" +
+	"\bsnapshot\x18\x01 \x01(\v2\x11.base.v1.SnapshotR\bsnapshot\"k\n" +
+	"\x17ValidateRollbackRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\ttenant_id\x12)\n" +
+	"\vsnapshot_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\vsnapshot_id\"X\n" +
+	"\x18ValidateRollbackResponse\x12<\n" +
+	"\x06report\x18\x01 \x01(\v2$.base.v1.RollbackCompatibilityReportR\x06report\"\xab\x02\n" +
+	"\x17RollbackSnapshotRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\ttenant_id\x12)\n" +
+	"\vsnapshot_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\vsnapshot_id\x12\x14\n" +
+	"\x05actor\x18\x03 \x01(\tR\x05actor\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x1e\n" +
+	"\n" +
+	"request_id\x18\x05 \x01(\tR\n" +
+	"request_id\x12\x18\n" +
+	"\adry_run\x18\x06 \x01(\bR\adry_run\x12;\n" +
+	"\x16create_safety_snapshot\x18\a \x01(\bH\x00R\x16create_safety_snapshot\x88\x01\x01B\x19\n" +
+	"\x17_create_safety_snapshot\"\x9a\x03\n" +
+	"\x18RollbackSnapshotResponse\x12&\n" +
+	"\x0eaudit_event_id\x18\x01 \x01(\tR\x0eaudit_event_id\x12 \n" +
+	"\vsnapshot_id\x18\x02 \x01(\tR\vsnapshot_id\x12&\n" +
+	"\x0enew_snap_token\x18\x03 \x01(\tR\x0enew_snap_token\x12(\n" +
+	"\x0frestored_tuples\x18\x04 \x01(\x04R\x0frestored_tuples\x120\n" +
+	"\x13restored_attributes\x18\x05 \x01(\x04R\x13restored_attributes\x12.\n" +
+	"\x12safety_snapshot_id\x18\x06 \x01(\tR\x12safety_snapshot_id\x12<\n" +
+	"\x06report\x18\a \x01(\v2$.base.v1.RollbackCompatibilityReportR\x06report\x12B\n" +
+	"\x0erolled_back_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0erolled_back_at\"\xd9\x01\n" +
+	"\x16ListAuditEventsRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\ttenant_id\x12*\n" +
+	"\tpage_size\x18\x02 \x01(\rB\f\xbaH\t\xd8\x01\x01*\x04\x18d(\x01R\tpage_size\x12*\n" +
+	"\x10continuous_token\x18\x03 \x01(\tR\x10continuous_token\x12\x1e\n" +
+	"\n" +
+	"event_type\x18\x04 \x01(\tR\n" +
+	"event_type\x12 \n" +
+	"\vsnapshot_id\x18\x05 \x01(\tR\vsnapshot_id\"~\n" +
+	"\x17ListAuditEventsResponse\x127\n" +
+	"\faudit_events\x18\x01 \x03(\v2\x13.base.v1.AuditEventR\faudit_events\x12*\n" +
+	"\x10continuous_token\x18\x02 \x01(\tR\x10continuous_token\"\x7f\n" +
+	"\x15DeleteSnapshotRequest\x12%\n" +
+	"\ttenant_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\ttenant_id\x12)\n" +
+	"\vsnapshot_id\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\vsnapshot_id\x12\x14\n" +
+	"\x05actor\x18\x03 \x01(\tR\x05actor\"Z\n" +
+	"\x16DeleteSnapshotResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\x12&\n" +
+	"\x0eaudit_event_id\x18\x02 \x01(\tR\x0eaudit_event_id2\xafN\n" +
 	"\n" +
 	"Permission\x12\xe8\r\n" +
 	"\x05Check\x12\x1f.base.v1.PermissionCheckRequest\x1a .base.v1.PermissionCheckResponse\"\x9b\r\x92A\xe3\f\n" +
@@ -5579,7 +7188,22 @@ const file_base_v1_service_proto_rawDesc = "" +
 	"--data-raw '{\n" +
 	"    \"page_size\": 20,\n" +
 	"    \"continuous_token\": \"\"\n" +
-	"}'\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/tenants/listB\x8a\x01\n" +
+	"}'\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/tenants/list2\x8a\f\n" +
+	"\x0fSnapshotService\x12\xd4\x01\n" +
+	"\x0eCreateSnapshot\x12\x1e.base.v1.CreateSnapshotRequest\x1a\x1f.base.v1.CreateSnapshotResponse\"\x80\x01\x92AQ\n" +
+	"\bSnapshot\x124Create a point-in-time snapshot of relationship data*\x0fsnapshot.create\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/tenants/{tenant_id}/snapshots\x12\xb7\x01\n" +
+	"\rListSnapshots\x12\x1d.base.v1.ListSnapshotsRequest\x1a\x1e.base.v1.ListSnapshotsResponse\"g\x92A;\n" +
+	"\bSnapshot\x12 List relationship data snapshots*\rsnapshot.list\x82\xd3\xe4\x93\x02#\x12!/v1/tenants/{tenant_id}/snapshots\x12\xbe\x01\n" +
+	"\vGetSnapshot\x12\x1b.base.v1.GetSnapshotRequest\x1a\x1c.base.v1.GetSnapshotResponse\"t\x92A:\n" +
+	"\bSnapshot\x12 Get a relationship data snapshot*\fsnapshot.get\x82\xd3\xe4\x93\x021\x12//v1/tenants/{tenant_id}/snapshots/{snapshot_id}\x12\x84\x02\n" +
+	"\x10ValidateRollback\x12 .base.v1.ValidateRollbackRequest\x1a!.base.v1.ValidateRollbackResponse\"\xaa\x01\x92Ad\n" +
+	"\bSnapshot\x12<Validate compatibility of a snapshot with the current schema*\x1asnapshot.validate_rollback\x82\xd3\xe4\x93\x02=:\x01*\"8/v1/tenants/{tenant_id}/snapshots/{snapshot_id}/validate\x12\xf6\x01\n" +
+	"\x10RollbackSnapshot\x12 .base.v1.RollbackSnapshotRequest\x1a!.base.v1.RollbackSnapshotResponse\"\x9c\x01\x92AV\n" +
+	"\bSnapshot\x127Roll back relationship data to a point-in-time snapshot*\x11snapshot.rollback\x82\xd3\xe4\x93\x02=:\x01*\"8/v1/tenants/{tenant_id}/snapshots/{snapshot_id}/rollback\x12\xd4\x01\n" +
+	"\x0fListAuditEvents\x12\x1f.base.v1.ListAuditEventsRequest\x1a .base.v1.ListAuditEventsResponse\"~\x92AO\n" +
+	"\bSnapshot\x12'List snapshot and rollback audit events*\x1asnapshot.list_audit_events\x82\xd3\xe4\x93\x02&\x12$/v1/tenants/{tenant_id}/audit-events\x12\xcd\x01\n" +
+	"\x0eDeleteSnapshot\x12\x1e.base.v1.DeleteSnapshotRequest\x1a\x1f.base.v1.DeleteSnapshotResponse\"z\x92A@\n" +
+	"\bSnapshot\x12#Delete a relationship data snapshot*\x0fsnapshot.delete\x82\xd3\xe4\x93\x021*//v1/tenants/{tenant_id}/snapshots/{snapshot_id}B\x8a\x01\n" +
 	"\vcom.base.v1B\fServiceProtoP\x01Z0github.com/Permify/permify/pkg/pb/base/v1;basev1\xa2\x02\x03BXX\xaa\x02\aBase.V1\xca\x02\aBase\\V1\xe2\x02\x13Base\\V1\\GPBMetadata\xea\x02\bBase::V1b\x06proto3"
 
 var (
@@ -5594,7 +7218,7 @@ func file_base_v1_service_proto_rawDescGZIP() []byte {
 	return file_base_v1_service_proto_rawDescData
 }
 
-var file_base_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
+var file_base_v1_service_proto_msgTypes = make([]protoimpl.MessageInfo, 89)
 var file_base_v1_service_proto_goTypes = []any{
 	(*PermissionCheckRequest)(nil),                     // 0: base.v1.PermissionCheckRequest
 	(*PermissionCheckRequestMetadata)(nil),             // 1: base.v1.PermissionCheckRequestMetadata
@@ -5661,153 +7285,199 @@ var file_base_v1_service_proto_goTypes = []any{
 	(*TenantDeleteResponse)(nil),                       // 62: base.v1.TenantDeleteResponse
 	(*TenantListRequest)(nil),                          // 63: base.v1.TenantListRequest
 	(*TenantListResponse)(nil),                         // 64: base.v1.TenantListResponse
-	nil,                                                // 65: base.v1.PermissionLookupEntityRequest.ScopeEntry
-	nil,                                                // 66: base.v1.PermissionEntityFilterRequest.ScopeEntry
-	nil,                                                // 67: base.v1.PermissionSubjectPermissionResponse.ResultsEntry
-	nil,                                                // 68: base.v1.SchemaPartialWriteRequest.PartialsEntry
-	nil,                                                // 69: base.v1.BundleRunRequest.ArgumentsEntry
-	(*Entity)(nil),                                     // 70: base.v1.Entity
-	(*Subject)(nil),                                    // 71: base.v1.Subject
-	(*Context)(nil),                                    // 72: base.v1.Context
-	(*Argument)(nil),                                   // 73: base.v1.Argument
-	(CheckResult)(0),                                   // 74: base.v1.CheckResult
-	(*Expand)(nil),                                     // 75: base.v1.Expand
-	(*Entrance)(nil),                                   // 76: base.v1.Entrance
-	(*RelationReference)(nil),                          // 77: base.v1.RelationReference
-	(*DataChanges)(nil),                                // 78: base.v1.DataChanges
-	(*SchemaDefinition)(nil),                           // 79: base.v1.SchemaDefinition
-	(*Tuple)(nil),                                      // 80: base.v1.Tuple
-	(*Attribute)(nil),                                  // 81: base.v1.Attribute
-	(*TupleFilter)(nil),                                // 82: base.v1.TupleFilter
-	(*AttributeFilter)(nil),                            // 83: base.v1.AttributeFilter
-	(*DataBundle)(nil),                                 // 84: base.v1.DataBundle
-	(*Tenant)(nil),                                     // 85: base.v1.Tenant
-	(*StringArrayValue)(nil),                           // 86: base.v1.StringArrayValue
-	(*Partials)(nil),                                   // 87: base.v1.Partials
+	(*Snapshot)(nil),                                   // 65: base.v1.Snapshot
+	(*SnapshotCompatibilityIssue)(nil),                 // 66: base.v1.SnapshotCompatibilityIssue
+	(*RollbackCompatibilityReport)(nil),                // 67: base.v1.RollbackCompatibilityReport
+	(*AuditEvent)(nil),                                 // 68: base.v1.AuditEvent
+	(*SnapshotData)(nil),                               // 69: base.v1.SnapshotData
+	(*CreateSnapshotRequest)(nil),                      // 70: base.v1.CreateSnapshotRequest
+	(*CreateSnapshotResponse)(nil),                     // 71: base.v1.CreateSnapshotResponse
+	(*ListSnapshotsRequest)(nil),                       // 72: base.v1.ListSnapshotsRequest
+	(*ListSnapshotsResponse)(nil),                      // 73: base.v1.ListSnapshotsResponse
+	(*GetSnapshotRequest)(nil),                         // 74: base.v1.GetSnapshotRequest
+	(*GetSnapshotResponse)(nil),                        // 75: base.v1.GetSnapshotResponse
+	(*ValidateRollbackRequest)(nil),                    // 76: base.v1.ValidateRollbackRequest
+	(*ValidateRollbackResponse)(nil),                   // 77: base.v1.ValidateRollbackResponse
+	(*RollbackSnapshotRequest)(nil),                    // 78: base.v1.RollbackSnapshotRequest
+	(*RollbackSnapshotResponse)(nil),                   // 79: base.v1.RollbackSnapshotResponse
+	(*ListAuditEventsRequest)(nil),                     // 80: base.v1.ListAuditEventsRequest
+	(*ListAuditEventsResponse)(nil),                    // 81: base.v1.ListAuditEventsResponse
+	(*DeleteSnapshotRequest)(nil),                      // 82: base.v1.DeleteSnapshotRequest
+	(*DeleteSnapshotResponse)(nil),                     // 83: base.v1.DeleteSnapshotResponse
+	nil,                                                // 84: base.v1.PermissionLookupEntityRequest.ScopeEntry
+	nil,                                                // 85: base.v1.PermissionEntityFilterRequest.ScopeEntry
+	nil,                                                // 86: base.v1.PermissionSubjectPermissionResponse.ResultsEntry
+	nil,                                                // 87: base.v1.SchemaPartialWriteRequest.PartialsEntry
+	nil,                                                // 88: base.v1.BundleRunRequest.ArgumentsEntry
+	(*Entity)(nil),                                     // 89: base.v1.Entity
+	(*Subject)(nil),                                    // 90: base.v1.Subject
+	(*Context)(nil),                                    // 91: base.v1.Context
+	(*Argument)(nil),                                   // 92: base.v1.Argument
+	(CheckResult)(0),                                   // 93: base.v1.CheckResult
+	(*Expand)(nil),                                     // 94: base.v1.Expand
+	(*Entrance)(nil),                                   // 95: base.v1.Entrance
+	(*RelationReference)(nil),                          // 96: base.v1.RelationReference
+	(*DataChanges)(nil),                                // 97: base.v1.DataChanges
+	(*SchemaDefinition)(nil),                           // 98: base.v1.SchemaDefinition
+	(*Tuple)(nil),                                      // 99: base.v1.Tuple
+	(*Attribute)(nil),                                  // 100: base.v1.Attribute
+	(*TupleFilter)(nil),                                // 101: base.v1.TupleFilter
+	(*AttributeFilter)(nil),                            // 102: base.v1.AttributeFilter
+	(*DataBundle)(nil),                                 // 103: base.v1.DataBundle
+	(*Tenant)(nil),                                     // 104: base.v1.Tenant
+	(*timestamppb.Timestamp)(nil),                      // 105: google.protobuf.Timestamp
+	(*StringArrayValue)(nil),                           // 106: base.v1.StringArrayValue
+	(*Partials)(nil),                                   // 107: base.v1.Partials
 }
 var file_base_v1_service_proto_depIdxs = []int32{
-	1,  // 0: base.v1.PermissionCheckRequest.metadata:type_name -> base.v1.PermissionCheckRequestMetadata
-	70, // 1: base.v1.PermissionCheckRequest.entity:type_name -> base.v1.Entity
-	71, // 2: base.v1.PermissionCheckRequest.subject:type_name -> base.v1.Subject
-	72, // 3: base.v1.PermissionCheckRequest.context:type_name -> base.v1.Context
-	73, // 4: base.v1.PermissionCheckRequest.arguments:type_name -> base.v1.Argument
-	74, // 5: base.v1.PermissionCheckResponse.can:type_name -> base.v1.CheckResult
-	3,  // 6: base.v1.PermissionCheckResponse.metadata:type_name -> base.v1.PermissionCheckResponseMetadata
-	70, // 7: base.v1.PermissionBulkCheckRequestItem.entity:type_name -> base.v1.Entity
-	71, // 8: base.v1.PermissionBulkCheckRequestItem.subject:type_name -> base.v1.Subject
-	1,  // 9: base.v1.PermissionBulkCheckRequest.metadata:type_name -> base.v1.PermissionCheckRequestMetadata
-	4,  // 10: base.v1.PermissionBulkCheckRequest.items:type_name -> base.v1.PermissionBulkCheckRequestItem
-	72, // 11: base.v1.PermissionBulkCheckRequest.context:type_name -> base.v1.Context
-	73, // 12: base.v1.PermissionBulkCheckRequest.arguments:type_name -> base.v1.Argument
-	2,  // 13: base.v1.PermissionBulkCheckResponse.results:type_name -> base.v1.PermissionCheckResponse
-	8,  // 14: base.v1.PermissionExpandRequest.metadata:type_name -> base.v1.PermissionExpandRequestMetadata
-	70, // 15: base.v1.PermissionExpandRequest.entity:type_name -> base.v1.Entity
-	72, // 16: base.v1.PermissionExpandRequest.context:type_name -> base.v1.Context
-	73, // 17: base.v1.PermissionExpandRequest.arguments:type_name -> base.v1.Argument
-	75, // 18: base.v1.PermissionExpandResponse.tree:type_name -> base.v1.Expand
-	11, // 19: base.v1.PermissionLookupEntityRequest.metadata:type_name -> base.v1.PermissionLookupEntityRequestMetadata
-	71, // 20: base.v1.PermissionLookupEntityRequest.subject:type_name -> base.v1.Subject
-	72, // 21: base.v1.PermissionLookupEntityRequest.context:type_name -> base.v1.Context
-	65, // 22: base.v1.PermissionLookupEntityRequest.scope:type_name -> base.v1.PermissionLookupEntityRequest.ScopeEntry
-	15, // 23: base.v1.PermissionEntityFilterRequest.metadata:type_name -> base.v1.PermissionEntityFilterRequestMetadata
-	76, // 24: base.v1.PermissionEntityFilterRequest.entrance:type_name -> base.v1.Entrance
-	71, // 25: base.v1.PermissionEntityFilterRequest.subject:type_name -> base.v1.Subject
-	72, // 26: base.v1.PermissionEntityFilterRequest.context:type_name -> base.v1.Context
-	66, // 27: base.v1.PermissionEntityFilterRequest.scope:type_name -> base.v1.PermissionEntityFilterRequest.ScopeEntry
-	17, // 28: base.v1.PermissionLookupSubjectRequest.metadata:type_name -> base.v1.PermissionLookupSubjectRequestMetadata
-	70, // 29: base.v1.PermissionLookupSubjectRequest.entity:type_name -> base.v1.Entity
-	77, // 30: base.v1.PermissionLookupSubjectRequest.subject_reference:type_name -> base.v1.RelationReference
-	72, // 31: base.v1.PermissionLookupSubjectRequest.context:type_name -> base.v1.Context
-	73, // 32: base.v1.PermissionLookupSubjectRequest.arguments:type_name -> base.v1.Argument
-	20, // 33: base.v1.PermissionSubjectPermissionRequest.metadata:type_name -> base.v1.PermissionSubjectPermissionRequestMetadata
-	70, // 34: base.v1.PermissionSubjectPermissionRequest.entity:type_name -> base.v1.Entity
-	71, // 35: base.v1.PermissionSubjectPermissionRequest.subject:type_name -> base.v1.Subject
-	72, // 36: base.v1.PermissionSubjectPermissionRequest.context:type_name -> base.v1.Context
-	67, // 37: base.v1.PermissionSubjectPermissionResponse.results:type_name -> base.v1.PermissionSubjectPermissionResponse.ResultsEntry
-	78, // 38: base.v1.WatchResponse.changes:type_name -> base.v1.DataChanges
-	27, // 39: base.v1.SchemaPartialWriteRequest.metadata:type_name -> base.v1.SchemaPartialWriteRequestMetadata
-	68, // 40: base.v1.SchemaPartialWriteRequest.partials:type_name -> base.v1.SchemaPartialWriteRequest.PartialsEntry
-	30, // 41: base.v1.SchemaReadRequest.metadata:type_name -> base.v1.SchemaReadRequestMetadata
-	79, // 42: base.v1.SchemaReadResponse.schema:type_name -> base.v1.SchemaDefinition
-	34, // 43: base.v1.SchemaListResponse.schemas:type_name -> base.v1.SchemaList
-	36, // 44: base.v1.DataWriteRequest.metadata:type_name -> base.v1.DataWriteRequestMetadata
-	80, // 45: base.v1.DataWriteRequest.tuples:type_name -> base.v1.Tuple
-	81, // 46: base.v1.DataWriteRequest.attributes:type_name -> base.v1.Attribute
-	39, // 47: base.v1.RelationshipWriteRequest.metadata:type_name -> base.v1.RelationshipWriteRequestMetadata
-	80, // 48: base.v1.RelationshipWriteRequest.tuples:type_name -> base.v1.Tuple
-	42, // 49: base.v1.RelationshipReadRequest.metadata:type_name -> base.v1.RelationshipReadRequestMetadata
-	82, // 50: base.v1.RelationshipReadRequest.filter:type_name -> base.v1.TupleFilter
-	80, // 51: base.v1.RelationshipReadResponse.tuples:type_name -> base.v1.Tuple
-	45, // 52: base.v1.AttributeReadRequest.metadata:type_name -> base.v1.AttributeReadRequestMetadata
-	83, // 53: base.v1.AttributeReadRequest.filter:type_name -> base.v1.AttributeFilter
-	81, // 54: base.v1.AttributeReadResponse.attributes:type_name -> base.v1.Attribute
-	82, // 55: base.v1.DataDeleteRequest.tuple_filter:type_name -> base.v1.TupleFilter
-	83, // 56: base.v1.DataDeleteRequest.attribute_filter:type_name -> base.v1.AttributeFilter
-	82, // 57: base.v1.RelationshipDeleteRequest.filter:type_name -> base.v1.TupleFilter
-	69, // 58: base.v1.BundleRunRequest.arguments:type_name -> base.v1.BundleRunRequest.ArgumentsEntry
-	84, // 59: base.v1.BundleWriteRequest.bundles:type_name -> base.v1.DataBundle
-	84, // 60: base.v1.BundleReadResponse.bundle:type_name -> base.v1.DataBundle
-	85, // 61: base.v1.TenantCreateResponse.tenant:type_name -> base.v1.Tenant
-	85, // 62: base.v1.TenantListResponse.tenants:type_name -> base.v1.Tenant
-	86, // 63: base.v1.PermissionLookupEntityRequest.ScopeEntry.value:type_name -> base.v1.StringArrayValue
-	86, // 64: base.v1.PermissionEntityFilterRequest.ScopeEntry.value:type_name -> base.v1.StringArrayValue
-	74, // 65: base.v1.PermissionSubjectPermissionResponse.ResultsEntry.value:type_name -> base.v1.CheckResult
-	87, // 66: base.v1.SchemaPartialWriteRequest.PartialsEntry.value:type_name -> base.v1.Partials
-	0,  // 67: base.v1.Permission.Check:input_type -> base.v1.PermissionCheckRequest
-	5,  // 68: base.v1.Permission.BulkCheck:input_type -> base.v1.PermissionBulkCheckRequest
-	7,  // 69: base.v1.Permission.Expand:input_type -> base.v1.PermissionExpandRequest
-	10, // 70: base.v1.Permission.LookupEntity:input_type -> base.v1.PermissionLookupEntityRequest
-	10, // 71: base.v1.Permission.LookupEntityStream:input_type -> base.v1.PermissionLookupEntityRequest
-	16, // 72: base.v1.Permission.LookupSubject:input_type -> base.v1.PermissionLookupSubjectRequest
-	19, // 73: base.v1.Permission.SubjectPermission:input_type -> base.v1.PermissionSubjectPermissionRequest
-	22, // 74: base.v1.Watch.Watch:input_type -> base.v1.WatchRequest
-	24, // 75: base.v1.Schema.Write:input_type -> base.v1.SchemaWriteRequest
-	26, // 76: base.v1.Schema.PartialWrite:input_type -> base.v1.SchemaPartialWriteRequest
-	29, // 77: base.v1.Schema.Read:input_type -> base.v1.SchemaReadRequest
-	32, // 78: base.v1.Schema.List:input_type -> base.v1.SchemaListRequest
-	35, // 79: base.v1.Data.Write:input_type -> base.v1.DataWriteRequest
-	38, // 80: base.v1.Data.WriteRelationships:input_type -> base.v1.RelationshipWriteRequest
-	41, // 81: base.v1.Data.ReadRelationships:input_type -> base.v1.RelationshipReadRequest
-	44, // 82: base.v1.Data.ReadAttributes:input_type -> base.v1.AttributeReadRequest
-	47, // 83: base.v1.Data.Delete:input_type -> base.v1.DataDeleteRequest
-	49, // 84: base.v1.Data.DeleteRelationships:input_type -> base.v1.RelationshipDeleteRequest
-	51, // 85: base.v1.Data.RunBundle:input_type -> base.v1.BundleRunRequest
-	53, // 86: base.v1.Bundle.Write:input_type -> base.v1.BundleWriteRequest
-	55, // 87: base.v1.Bundle.Read:input_type -> base.v1.BundleReadRequest
-	57, // 88: base.v1.Bundle.Delete:input_type -> base.v1.BundleDeleteRequest
-	59, // 89: base.v1.Tenancy.Create:input_type -> base.v1.TenantCreateRequest
-	61, // 90: base.v1.Tenancy.Delete:input_type -> base.v1.TenantDeleteRequest
-	63, // 91: base.v1.Tenancy.List:input_type -> base.v1.TenantListRequest
-	2,  // 92: base.v1.Permission.Check:output_type -> base.v1.PermissionCheckResponse
-	6,  // 93: base.v1.Permission.BulkCheck:output_type -> base.v1.PermissionBulkCheckResponse
-	9,  // 94: base.v1.Permission.Expand:output_type -> base.v1.PermissionExpandResponse
-	12, // 95: base.v1.Permission.LookupEntity:output_type -> base.v1.PermissionLookupEntityResponse
-	13, // 96: base.v1.Permission.LookupEntityStream:output_type -> base.v1.PermissionLookupEntityStreamResponse
-	18, // 97: base.v1.Permission.LookupSubject:output_type -> base.v1.PermissionLookupSubjectResponse
-	21, // 98: base.v1.Permission.SubjectPermission:output_type -> base.v1.PermissionSubjectPermissionResponse
-	23, // 99: base.v1.Watch.Watch:output_type -> base.v1.WatchResponse
-	25, // 100: base.v1.Schema.Write:output_type -> base.v1.SchemaWriteResponse
-	28, // 101: base.v1.Schema.PartialWrite:output_type -> base.v1.SchemaPartialWriteResponse
-	31, // 102: base.v1.Schema.Read:output_type -> base.v1.SchemaReadResponse
-	33, // 103: base.v1.Schema.List:output_type -> base.v1.SchemaListResponse
-	37, // 104: base.v1.Data.Write:output_type -> base.v1.DataWriteResponse
-	40, // 105: base.v1.Data.WriteRelationships:output_type -> base.v1.RelationshipWriteResponse
-	43, // 106: base.v1.Data.ReadRelationships:output_type -> base.v1.RelationshipReadResponse
-	46, // 107: base.v1.Data.ReadAttributes:output_type -> base.v1.AttributeReadResponse
-	48, // 108: base.v1.Data.Delete:output_type -> base.v1.DataDeleteResponse
-	50, // 109: base.v1.Data.DeleteRelationships:output_type -> base.v1.RelationshipDeleteResponse
-	52, // 110: base.v1.Data.RunBundle:output_type -> base.v1.BundleRunResponse
-	54, // 111: base.v1.Bundle.Write:output_type -> base.v1.BundleWriteResponse
-	56, // 112: base.v1.Bundle.Read:output_type -> base.v1.BundleReadResponse
-	58, // 113: base.v1.Bundle.Delete:output_type -> base.v1.BundleDeleteResponse
-	60, // 114: base.v1.Tenancy.Create:output_type -> base.v1.TenantCreateResponse
-	62, // 115: base.v1.Tenancy.Delete:output_type -> base.v1.TenantDeleteResponse
-	64, // 116: base.v1.Tenancy.List:output_type -> base.v1.TenantListResponse
-	92, // [92:117] is the sub-list for method output_type
-	67, // [67:92] is the sub-list for method input_type
-	67, // [67:67] is the sub-list for extension type_name
-	67, // [67:67] is the sub-list for extension extendee
-	0,  // [0:67] is the sub-list for field type_name
+	1,   // 0: base.v1.PermissionCheckRequest.metadata:type_name -> base.v1.PermissionCheckRequestMetadata
+	89,  // 1: base.v1.PermissionCheckRequest.entity:type_name -> base.v1.Entity
+	90,  // 2: base.v1.PermissionCheckRequest.subject:type_name -> base.v1.Subject
+	91,  // 3: base.v1.PermissionCheckRequest.context:type_name -> base.v1.Context
+	92,  // 4: base.v1.PermissionCheckRequest.arguments:type_name -> base.v1.Argument
+	93,  // 5: base.v1.PermissionCheckResponse.can:type_name -> base.v1.CheckResult
+	3,   // 6: base.v1.PermissionCheckResponse.metadata:type_name -> base.v1.PermissionCheckResponseMetadata
+	89,  // 7: base.v1.PermissionBulkCheckRequestItem.entity:type_name -> base.v1.Entity
+	90,  // 8: base.v1.PermissionBulkCheckRequestItem.subject:type_name -> base.v1.Subject
+	1,   // 9: base.v1.PermissionBulkCheckRequest.metadata:type_name -> base.v1.PermissionCheckRequestMetadata
+	4,   // 10: base.v1.PermissionBulkCheckRequest.items:type_name -> base.v1.PermissionBulkCheckRequestItem
+	91,  // 11: base.v1.PermissionBulkCheckRequest.context:type_name -> base.v1.Context
+	92,  // 12: base.v1.PermissionBulkCheckRequest.arguments:type_name -> base.v1.Argument
+	2,   // 13: base.v1.PermissionBulkCheckResponse.results:type_name -> base.v1.PermissionCheckResponse
+	8,   // 14: base.v1.PermissionExpandRequest.metadata:type_name -> base.v1.PermissionExpandRequestMetadata
+	89,  // 15: base.v1.PermissionExpandRequest.entity:type_name -> base.v1.Entity
+	91,  // 16: base.v1.PermissionExpandRequest.context:type_name -> base.v1.Context
+	92,  // 17: base.v1.PermissionExpandRequest.arguments:type_name -> base.v1.Argument
+	94,  // 18: base.v1.PermissionExpandResponse.tree:type_name -> base.v1.Expand
+	11,  // 19: base.v1.PermissionLookupEntityRequest.metadata:type_name -> base.v1.PermissionLookupEntityRequestMetadata
+	90,  // 20: base.v1.PermissionLookupEntityRequest.subject:type_name -> base.v1.Subject
+	91,  // 21: base.v1.PermissionLookupEntityRequest.context:type_name -> base.v1.Context
+	84,  // 22: base.v1.PermissionLookupEntityRequest.scope:type_name -> base.v1.PermissionLookupEntityRequest.ScopeEntry
+	15,  // 23: base.v1.PermissionEntityFilterRequest.metadata:type_name -> base.v1.PermissionEntityFilterRequestMetadata
+	95,  // 24: base.v1.PermissionEntityFilterRequest.entrance:type_name -> base.v1.Entrance
+	90,  // 25: base.v1.PermissionEntityFilterRequest.subject:type_name -> base.v1.Subject
+	91,  // 26: base.v1.PermissionEntityFilterRequest.context:type_name -> base.v1.Context
+	85,  // 27: base.v1.PermissionEntityFilterRequest.scope:type_name -> base.v1.PermissionEntityFilterRequest.ScopeEntry
+	17,  // 28: base.v1.PermissionLookupSubjectRequest.metadata:type_name -> base.v1.PermissionLookupSubjectRequestMetadata
+	89,  // 29: base.v1.PermissionLookupSubjectRequest.entity:type_name -> base.v1.Entity
+	96,  // 30: base.v1.PermissionLookupSubjectRequest.subject_reference:type_name -> base.v1.RelationReference
+	91,  // 31: base.v1.PermissionLookupSubjectRequest.context:type_name -> base.v1.Context
+	92,  // 32: base.v1.PermissionLookupSubjectRequest.arguments:type_name -> base.v1.Argument
+	20,  // 33: base.v1.PermissionSubjectPermissionRequest.metadata:type_name -> base.v1.PermissionSubjectPermissionRequestMetadata
+	89,  // 34: base.v1.PermissionSubjectPermissionRequest.entity:type_name -> base.v1.Entity
+	90,  // 35: base.v1.PermissionSubjectPermissionRequest.subject:type_name -> base.v1.Subject
+	91,  // 36: base.v1.PermissionSubjectPermissionRequest.context:type_name -> base.v1.Context
+	86,  // 37: base.v1.PermissionSubjectPermissionResponse.results:type_name -> base.v1.PermissionSubjectPermissionResponse.ResultsEntry
+	97,  // 38: base.v1.WatchResponse.changes:type_name -> base.v1.DataChanges
+	27,  // 39: base.v1.SchemaPartialWriteRequest.metadata:type_name -> base.v1.SchemaPartialWriteRequestMetadata
+	87,  // 40: base.v1.SchemaPartialWriteRequest.partials:type_name -> base.v1.SchemaPartialWriteRequest.PartialsEntry
+	30,  // 41: base.v1.SchemaReadRequest.metadata:type_name -> base.v1.SchemaReadRequestMetadata
+	98,  // 42: base.v1.SchemaReadResponse.schema:type_name -> base.v1.SchemaDefinition
+	34,  // 43: base.v1.SchemaListResponse.schemas:type_name -> base.v1.SchemaList
+	36,  // 44: base.v1.DataWriteRequest.metadata:type_name -> base.v1.DataWriteRequestMetadata
+	99,  // 45: base.v1.DataWriteRequest.tuples:type_name -> base.v1.Tuple
+	100, // 46: base.v1.DataWriteRequest.attributes:type_name -> base.v1.Attribute
+	39,  // 47: base.v1.RelationshipWriteRequest.metadata:type_name -> base.v1.RelationshipWriteRequestMetadata
+	99,  // 48: base.v1.RelationshipWriteRequest.tuples:type_name -> base.v1.Tuple
+	42,  // 49: base.v1.RelationshipReadRequest.metadata:type_name -> base.v1.RelationshipReadRequestMetadata
+	101, // 50: base.v1.RelationshipReadRequest.filter:type_name -> base.v1.TupleFilter
+	99,  // 51: base.v1.RelationshipReadResponse.tuples:type_name -> base.v1.Tuple
+	45,  // 52: base.v1.AttributeReadRequest.metadata:type_name -> base.v1.AttributeReadRequestMetadata
+	102, // 53: base.v1.AttributeReadRequest.filter:type_name -> base.v1.AttributeFilter
+	100, // 54: base.v1.AttributeReadResponse.attributes:type_name -> base.v1.Attribute
+	101, // 55: base.v1.DataDeleteRequest.tuple_filter:type_name -> base.v1.TupleFilter
+	102, // 56: base.v1.DataDeleteRequest.attribute_filter:type_name -> base.v1.AttributeFilter
+	101, // 57: base.v1.RelationshipDeleteRequest.filter:type_name -> base.v1.TupleFilter
+	88,  // 58: base.v1.BundleRunRequest.arguments:type_name -> base.v1.BundleRunRequest.ArgumentsEntry
+	103, // 59: base.v1.BundleWriteRequest.bundles:type_name -> base.v1.DataBundle
+	103, // 60: base.v1.BundleReadResponse.bundle:type_name -> base.v1.DataBundle
+	104, // 61: base.v1.TenantCreateResponse.tenant:type_name -> base.v1.Tenant
+	104, // 62: base.v1.TenantListResponse.tenants:type_name -> base.v1.Tenant
+	105, // 63: base.v1.Snapshot.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 64: base.v1.RollbackCompatibilityReport.issues:type_name -> base.v1.SnapshotCompatibilityIssue
+	105, // 65: base.v1.AuditEvent.created_at:type_name -> google.protobuf.Timestamp
+	99,  // 66: base.v1.SnapshotData.tuples:type_name -> base.v1.Tuple
+	100, // 67: base.v1.SnapshotData.attributes:type_name -> base.v1.Attribute
+	65,  // 68: base.v1.CreateSnapshotResponse.snapshot:type_name -> base.v1.Snapshot
+	65,  // 69: base.v1.ListSnapshotsResponse.snapshots:type_name -> base.v1.Snapshot
+	65,  // 70: base.v1.GetSnapshotResponse.snapshot:type_name -> base.v1.Snapshot
+	67,  // 71: base.v1.ValidateRollbackResponse.report:type_name -> base.v1.RollbackCompatibilityReport
+	67,  // 72: base.v1.RollbackSnapshotResponse.report:type_name -> base.v1.RollbackCompatibilityReport
+	105, // 73: base.v1.RollbackSnapshotResponse.rolled_back_at:type_name -> google.protobuf.Timestamp
+	68,  // 74: base.v1.ListAuditEventsResponse.audit_events:type_name -> base.v1.AuditEvent
+	106, // 75: base.v1.PermissionLookupEntityRequest.ScopeEntry.value:type_name -> base.v1.StringArrayValue
+	106, // 76: base.v1.PermissionEntityFilterRequest.ScopeEntry.value:type_name -> base.v1.StringArrayValue
+	93,  // 77: base.v1.PermissionSubjectPermissionResponse.ResultsEntry.value:type_name -> base.v1.CheckResult
+	107, // 78: base.v1.SchemaPartialWriteRequest.PartialsEntry.value:type_name -> base.v1.Partials
+	0,   // 79: base.v1.Permission.Check:input_type -> base.v1.PermissionCheckRequest
+	5,   // 80: base.v1.Permission.BulkCheck:input_type -> base.v1.PermissionBulkCheckRequest
+	7,   // 81: base.v1.Permission.Expand:input_type -> base.v1.PermissionExpandRequest
+	10,  // 82: base.v1.Permission.LookupEntity:input_type -> base.v1.PermissionLookupEntityRequest
+	10,  // 83: base.v1.Permission.LookupEntityStream:input_type -> base.v1.PermissionLookupEntityRequest
+	16,  // 84: base.v1.Permission.LookupSubject:input_type -> base.v1.PermissionLookupSubjectRequest
+	19,  // 85: base.v1.Permission.SubjectPermission:input_type -> base.v1.PermissionSubjectPermissionRequest
+	22,  // 86: base.v1.Watch.Watch:input_type -> base.v1.WatchRequest
+	24,  // 87: base.v1.Schema.Write:input_type -> base.v1.SchemaWriteRequest
+	26,  // 88: base.v1.Schema.PartialWrite:input_type -> base.v1.SchemaPartialWriteRequest
+	29,  // 89: base.v1.Schema.Read:input_type -> base.v1.SchemaReadRequest
+	32,  // 90: base.v1.Schema.List:input_type -> base.v1.SchemaListRequest
+	35,  // 91: base.v1.Data.Write:input_type -> base.v1.DataWriteRequest
+	38,  // 92: base.v1.Data.WriteRelationships:input_type -> base.v1.RelationshipWriteRequest
+	41,  // 93: base.v1.Data.ReadRelationships:input_type -> base.v1.RelationshipReadRequest
+	44,  // 94: base.v1.Data.ReadAttributes:input_type -> base.v1.AttributeReadRequest
+	47,  // 95: base.v1.Data.Delete:input_type -> base.v1.DataDeleteRequest
+	49,  // 96: base.v1.Data.DeleteRelationships:input_type -> base.v1.RelationshipDeleteRequest
+	51,  // 97: base.v1.Data.RunBundle:input_type -> base.v1.BundleRunRequest
+	53,  // 98: base.v1.Bundle.Write:input_type -> base.v1.BundleWriteRequest
+	55,  // 99: base.v1.Bundle.Read:input_type -> base.v1.BundleReadRequest
+	57,  // 100: base.v1.Bundle.Delete:input_type -> base.v1.BundleDeleteRequest
+	59,  // 101: base.v1.Tenancy.Create:input_type -> base.v1.TenantCreateRequest
+	61,  // 102: base.v1.Tenancy.Delete:input_type -> base.v1.TenantDeleteRequest
+	63,  // 103: base.v1.Tenancy.List:input_type -> base.v1.TenantListRequest
+	70,  // 104: base.v1.SnapshotService.CreateSnapshot:input_type -> base.v1.CreateSnapshotRequest
+	72,  // 105: base.v1.SnapshotService.ListSnapshots:input_type -> base.v1.ListSnapshotsRequest
+	74,  // 106: base.v1.SnapshotService.GetSnapshot:input_type -> base.v1.GetSnapshotRequest
+	76,  // 107: base.v1.SnapshotService.ValidateRollback:input_type -> base.v1.ValidateRollbackRequest
+	78,  // 108: base.v1.SnapshotService.RollbackSnapshot:input_type -> base.v1.RollbackSnapshotRequest
+	80,  // 109: base.v1.SnapshotService.ListAuditEvents:input_type -> base.v1.ListAuditEventsRequest
+	82,  // 110: base.v1.SnapshotService.DeleteSnapshot:input_type -> base.v1.DeleteSnapshotRequest
+	2,   // 111: base.v1.Permission.Check:output_type -> base.v1.PermissionCheckResponse
+	6,   // 112: base.v1.Permission.BulkCheck:output_type -> base.v1.PermissionBulkCheckResponse
+	9,   // 113: base.v1.Permission.Expand:output_type -> base.v1.PermissionExpandResponse
+	12,  // 114: base.v1.Permission.LookupEntity:output_type -> base.v1.PermissionLookupEntityResponse
+	13,  // 115: base.v1.Permission.LookupEntityStream:output_type -> base.v1.PermissionLookupEntityStreamResponse
+	18,  // 116: base.v1.Permission.LookupSubject:output_type -> base.v1.PermissionLookupSubjectResponse
+	21,  // 117: base.v1.Permission.SubjectPermission:output_type -> base.v1.PermissionSubjectPermissionResponse
+	23,  // 118: base.v1.Watch.Watch:output_type -> base.v1.WatchResponse
+	25,  // 119: base.v1.Schema.Write:output_type -> base.v1.SchemaWriteResponse
+	28,  // 120: base.v1.Schema.PartialWrite:output_type -> base.v1.SchemaPartialWriteResponse
+	31,  // 121: base.v1.Schema.Read:output_type -> base.v1.SchemaReadResponse
+	33,  // 122: base.v1.Schema.List:output_type -> base.v1.SchemaListResponse
+	37,  // 123: base.v1.Data.Write:output_type -> base.v1.DataWriteResponse
+	40,  // 124: base.v1.Data.WriteRelationships:output_type -> base.v1.RelationshipWriteResponse
+	43,  // 125: base.v1.Data.ReadRelationships:output_type -> base.v1.RelationshipReadResponse
+	46,  // 126: base.v1.Data.ReadAttributes:output_type -> base.v1.AttributeReadResponse
+	48,  // 127: base.v1.Data.Delete:output_type -> base.v1.DataDeleteResponse
+	50,  // 128: base.v1.Data.DeleteRelationships:output_type -> base.v1.RelationshipDeleteResponse
+	52,  // 129: base.v1.Data.RunBundle:output_type -> base.v1.BundleRunResponse
+	54,  // 130: base.v1.Bundle.Write:output_type -> base.v1.BundleWriteResponse
+	56,  // 131: base.v1.Bundle.Read:output_type -> base.v1.BundleReadResponse
+	58,  // 132: base.v1.Bundle.Delete:output_type -> base.v1.BundleDeleteResponse
+	60,  // 133: base.v1.Tenancy.Create:output_type -> base.v1.TenantCreateResponse
+	62,  // 134: base.v1.Tenancy.Delete:output_type -> base.v1.TenantDeleteResponse
+	64,  // 135: base.v1.Tenancy.List:output_type -> base.v1.TenantListResponse
+	71,  // 136: base.v1.SnapshotService.CreateSnapshot:output_type -> base.v1.CreateSnapshotResponse
+	73,  // 137: base.v1.SnapshotService.ListSnapshots:output_type -> base.v1.ListSnapshotsResponse
+	75,  // 138: base.v1.SnapshotService.GetSnapshot:output_type -> base.v1.GetSnapshotResponse
+	77,  // 139: base.v1.SnapshotService.ValidateRollback:output_type -> base.v1.ValidateRollbackResponse
+	79,  // 140: base.v1.SnapshotService.RollbackSnapshot:output_type -> base.v1.RollbackSnapshotResponse
+	81,  // 141: base.v1.SnapshotService.ListAuditEvents:output_type -> base.v1.ListAuditEventsResponse
+	83,  // 142: base.v1.SnapshotService.DeleteSnapshot:output_type -> base.v1.DeleteSnapshotResponse
+	111, // [111:143] is the sub-list for method output_type
+	79,  // [79:111] is the sub-list for method input_type
+	79,  // [79:79] is the sub-list for extension type_name
+	79,  // [79:79] is the sub-list for extension extendee
+	0,   // [0:79] is the sub-list for field type_name
 }
 
 func init() { file_base_v1_service_proto_init() }
@@ -5816,15 +7486,16 @@ func file_base_v1_service_proto_init() {
 		return
 	}
 	file_base_v1_base_proto_init()
+	file_base_v1_service_proto_msgTypes[78].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_base_v1_service_proto_rawDesc), len(file_base_v1_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   70,
+			NumMessages:   89,
 			NumExtensions: 0,
-			NumServices:   6,
+			NumServices:   7,
 		},
 		GoTypes:           file_base_v1_service_proto_goTypes,
 		DependencyIndexes: file_base_v1_service_proto_depIdxs,

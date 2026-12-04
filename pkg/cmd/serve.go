@@ -35,6 +35,7 @@ import (
 	"github.com/Permify/permify/internal/engines"
 	"github.com/Permify/permify/internal/factories"
 	"github.com/Permify/permify/internal/servers"
+	"github.com/Permify/permify/internal/snapshot"
 	"github.com/Permify/permify/internal/storage"
 	pkgcache "github.com/Permify/permify/pkg/cache"
 	"github.com/Permify/permify/pkg/cache/ristretto"
@@ -524,6 +525,11 @@ func serve() func(cmd *cobra.Command, args []string) error {
 			subjectPermissionEngine,
 		)
 
+		// Point-in-time relationship data snapshots, pre-rollback compatibility
+		// validation, rollback and the audit trail share the configured database.
+		snapshotRepository := factories.SnapshotRepositoryFactory(db)
+		snapshotService := snapshot.NewService(snapshotRepository, dataReader, dataWriter, schemaReader, logger)
+
 		// Initialize the container which brings together multiple components such as the invoker, data readers/writers, and schema handlers.
 		container := servers.NewContainer(
 			invoker,
@@ -536,6 +542,7 @@ func serve() func(cmd *cobra.Command, args []string) error {
 			tenantReader,
 			tenantWriter,
 			watcher,
+			snapshotService,
 		)
 
 		// Create an error group with the provided context

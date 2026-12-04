@@ -19,6 +19,7 @@ import (
 	"github.com/Permify/permify/internal/factories"
 	"github.com/Permify/permify/internal/invoke"
 	"github.com/Permify/permify/internal/servers"
+	"github.com/Permify/permify/internal/snapshot"
 	"github.com/Permify/permify/internal/storage"
 	"github.com/Permify/permify/internal/validation"
 	"github.com/Permify/permify/pkg/attribute"
@@ -59,6 +60,9 @@ func NewContainer() *Development {
 	tenantReader := factories.TenantReaderFactory(db)
 	tenantWriter := factories.TenantWriterFactory(db)
 
+	snapshotRepository := factories.SnapshotRepositoryFactory(db)
+	snapshotService := snapshot.NewService(snapshotRepository, dataReader, dataWriter, schemaReader, logger)
+
 	// Create instances of engines
 	checkEngine := engines.NewCheckEngine(schemaReader, dataReader)
 	expandEngine := engines.NewExpandEngine(schemaReader, dataReader)
@@ -89,6 +93,7 @@ func NewContainer() *Development {
 			tenantReader,
 			tenantWriter,
 			storage.NewNoopWatcher(),
+			snapshotService,
 		),
 	}
 }
